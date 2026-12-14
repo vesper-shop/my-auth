@@ -1,6 +1,6 @@
 import { useRouter, useShared } from "@void/solid";
 import { Check, Copy, KeyRound, KeySquare, LogOut, Plus } from "lucide-solid";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { fetch } from "void/client";
 import { auth } from "../client/auth.ts";
 import { failureKey } from "../client/errors.ts";
@@ -9,7 +9,10 @@ import { translator } from "../i18n.ts";
 import type { Provider } from "../server/providers.ts";
 import type { Shared } from "../types.ts";
 import BrandIcon, { BRANDS } from "./BrandIcon.tsx";
+import Button from "./Button.tsx";
 import Dialog from "./Dialog.tsx";
+import { Input, Select } from "./Field.tsx";
+import { List, Row, Section } from "./List.tsx";
 import Page from "./Page.tsx";
 
 type Failure = object | null;
@@ -26,8 +29,8 @@ export default function Account(props: {
   providers: Provider[];
   passkeys: { id: string; name: string | null }[];
   accounts: { id: string; providerId: string }[];
-  tokens: { id: string; name: string; start: string; resources: string[] }[];
-  resources: Record<string, string[]>;
+  tokens: { id: string; name: string; start: string; apps: string[] }[];
+  resources: { id: string; name: string }[];
 }) {
   const shared = useShared<Shared>();
   const router = useRouter();
@@ -39,7 +42,7 @@ export default function Account(props: {
   const [passkeyName, setPasskeyName] = createSignal("");
   const [addingToken, setAddingToken] = createSignal(false);
   const [tokenName, setTokenName] = createSignal("");
-  const [resource, setResource] = createSignal(Object.keys(props.resources)[0]!);
+  const [resource, setResource] = createSignal(props.resources[0]!.id);
   const [created, setCreated] = createSignal("");
   const [copied, setCopied] = createSignal(false);
 
@@ -56,6 +59,34 @@ export default function Account(props: {
     return true;
   }
 
+  async function addPasskey() {
+    const name = passkeyName().trim();
+    const added = await attempt(
+      () => auth.passkey.addPasskey(name ? { name } : {}),
+      t("toast.passkeyAdded"),
+    );
+    if (added) {
+      setPasskeyName("");
+      close();
+    }
+  }
+
+  async function createToken() {
+    setBusy(true);
+    try {
+      const { key } = await fetch("/api/tokens", {
+        method: "POST",
+        body: { name: tokenName(), resource: resource() },
+      });
+      setCreated(key);
+      setTokenName("");
+      await router.refresh();
+    } catch {
+      toast("error", t("error.generic"));
+    }
+    setBusy(false);
+  }
+
   function close() {
     setConfirmation(null);
     setAddingPasskey(false);
@@ -64,200 +95,155 @@ export default function Account(props: {
     setCopied(false);
   }
 
-  const confirm = (next: Confirmation) => setConfirmation(next);
-
   return (
     <Page title={user.name} lede={user.email}>
-      <div data-group>
-        <h2>{t("account.passkeys")}</h2>
-        <ul data-list>
-          <For each={props.passkeys} fallback={<li data-empty>{t("account.noPasskeys")}</li>}>
-            {(passkey) => (
-              <li>
-                <KeyRound size={15} />
-                <span>{passkey.name || "Passkey"}</span>
-                <button
-                  data-link
-                  type="button"
-                  onClick={() =>
-                    confirm({
-                      title: t("confirm.removePasskey"),
-                      body: t("confirm.removePasskeyBody", { name: passkey.name || "Passkey" }),
-                      action: t("account.remove"),
-                      done: t("toast.passkeyRemoved"),
-                      run: () => auth.passkey.deletePasskey({ id: passkey.id }),
-                    })
-                  }
-                >
-                  {t("account.remove")}
-                </button>
-              </li>
-            )}
-          </For>
-        </ul>
-        <button data-action type="button" onClick={() => setAddingPasskey(true)}>
-          <Plus size={16} />
+      <Section title={t("account.passkeys")}>
+        <List each={props.passkeys} empty={t("account.noPasskeys")}>
+          {(passkey) => (
+            <Row icon={<KeyRound size={15} />} title={passkey.name || "Passkey"}>
+              <Button
+                tone="link"
+                onClick={() =>
+                  setConfirmation({
+                    title: t("confirm.removePasskey"),
+                    body: t("confirm.removePasskeyBody", { name: passkey.name || "Passkey" }),
+                    action: t("account.remove"),
+                    done: t("toast.passkeyRemoved"),
+                    run: () => auth.passkey.deletePasskey({ id: passkey.id }),
+                  })
+                }
+              >
+                {t("account.remove")}
+              </Button>
+            </Row>
+          )}
+        </List>
+        <Button onClick={() => setAddingPasskey(true)} icon={<Plus size={16} />}>
           {t("account.addPasskey")}
-        </button>
-      </div>
-      <div data-group>
-        <h2>{t("tokens.title")}</h2>
-        <ul data-list>
-          <For each={props.tokens} fallback={<li data-empty>{t("tokens.none")}</li>}>
-            {(token) => (
-              <li>
-                <KeySquare size={15} />
-                <span>
-                  {token.name}
-                  <small>
-                    {token.start}… · {token.resources.map((item) => new URL(item).host).join(", ")}
-                  </small>
-                </span>
-                <button
-                  data-link
-                  type="button"
-                  onClick={() =>
-                    confirm({
-                      title: t("confirm.revokeToken"),
-                      body: t("confirm.revokeTokenBody", { name: token.name }),
-                      action: t("tokens.revoke"),
-                      done: t("toast.tokenRevoked"),
-                      run: () => auth.apiKey.delete({ keyId: token.id }),
-                    })
-                  }
-                >
-                  {t("tokens.revoke")}
-                </button>
-              </li>
-            )}
-          </For>
-        </ul>
-        <button data-action type="button" onClick={() => setAddingToken(true)}>
-          <Plus size={16} />
+        </Button>
+      </Section>
+
+      <Section title={t("tokens.title")}>
+        <List each={props.tokens} empty={t("tokens.none")}>
+          {(token) => (
+            <Row
+              icon={<KeySquare size={15} />}
+              title={token.name}
+              detail={`${token.start}… · ${token.apps.join(", ")}`}
+            >
+              <Button
+                tone="link"
+                onClick={() =>
+                  setConfirmation({
+                    title: t("confirm.revokeToken"),
+                    body: t("confirm.revokeTokenBody", { name: token.name }),
+                    action: t("tokens.revoke"),
+                    done: t("toast.tokenRevoked"),
+                    run: () => auth.apiKey.delete({ keyId: token.id }),
+                  })
+                }
+              >
+                {t("tokens.revoke")}
+              </Button>
+            </Row>
+          )}
+        </List>
+        <Button onClick={() => setAddingToken(true)} icon={<Plus size={16} />}>
           {t("tokens.new")}
-        </button>
-      </div>
+        </Button>
+      </Section>
+
       <Show when={props.providers.length}>
-        <div data-group>
-          <h2>{t("account.methods")}</h2>
-          <ul data-list>
-            <For each={props.providers}>
-              {(provider) => {
-                const linked = () => props.accounts.find((item) => item.providerId === provider);
-                return (
-                  <li>
-                    <BrandIcon brand={provider} />
-                    <span>{BRANDS[provider].title}</span>
-                    <Show
-                      when={linked()}
-                      fallback={
-                        <button
-                          data-link
-                          type="button"
-                          onClick={async () => {
-                            const { error: failure } = await auth.linkSocial({
-                              provider,
-                              callbackURL: "/",
-                            });
-                            if (failure) toast("error", t(failureKey(failure)));
-                          }}
-                        >
-                          {t("account.link")}
-                        </button>
-                      }
-                    >
-                      {(account) => (
-                        <button
-                          data-link
-                          type="button"
-                          disabled={props.accounts.length === 1}
-                          onClick={() =>
-                            confirm({
-                              title: t("confirm.unlink", { provider: BRANDS[provider].title }),
-                              body: t("confirm.unlinkBody"),
-                              action: t("account.unlink"),
-                              done: t("toast.unlinked", { provider: BRANDS[provider].title }),
-                              run: () => auth.unlinkAccount({ accountId: account().id }),
-                            })
-                          }
-                        >
-                          {t("account.unlink")}
-                        </button>
-                      )}
-                    </Show>
-                  </li>
-                );
-              }}
-            </For>
-          </ul>
-        </div>
+        <Section title={t("account.methods")}>
+          <List each={props.providers}>
+            {(provider) => {
+              const linked = () => props.accounts.find((item) => item.providerId === provider);
+              return (
+                <Row icon={<BrandIcon brand={provider} />} title={BRANDS[provider].title}>
+                  <Show
+                    when={linked()}
+                    fallback={
+                      <Button
+                        tone="link"
+                        action={async () => {
+                          const { error: failure } = await auth.linkSocial({
+                            provider,
+                            callbackURL: "/",
+                          });
+                          if (failure) toast("error", t(failureKey(failure)));
+                        }}
+                      >
+                        {t("account.link")}
+                      </Button>
+                    }
+                  >
+                    {(account) => (
+                      <Button
+                        tone="link"
+                        disabled={props.accounts.length === 1}
+                        onClick={() =>
+                          setConfirmation({
+                            title: t("confirm.unlink", { provider: BRANDS[provider].title }),
+                            body: t("confirm.unlinkBody"),
+                            action: t("account.unlink"),
+                            done: t("toast.unlinked", { provider: BRANDS[provider].title }),
+                            run: () => auth.unlinkAccount({ accountId: account().id }),
+                          })
+                        }
+                      >
+                        {t("account.unlink")}
+                      </Button>
+                    )}
+                  </Show>
+                </Row>
+              );
+            }}
+          </List>
+        </Section>
       </Show>
-      <button
-        data-action
-        type="button"
-        onClick={async () => {
+
+      <Button
+        action={async () => {
           await auth.signOut();
           window.location.assign("/");
         }}
+        icon={<LogOut size={16} />}
       >
-        <LogOut size={16} />
         {t("account.signOut")}
-      </button>
+      </Button>
 
       <Dialog open={confirmation() !== null} title={confirmation()?.title ?? ""} onClose={close}>
         <p>{confirmation()?.body}</p>
         <div data-actions data-row>
-          <button data-action type="button" onClick={close}>
-            {t("dialog.cancel")}
-          </button>
-          <button
-            data-action
-            data-tone="destructive"
-            type="button"
-            disabled={busy()}
-            onClick={async () => {
+          <Button onClick={close}>{t("dialog.cancel")}</Button>
+          <Button
+            tone="destructive"
+            loading={busy()}
+            action={async () => {
               const current = confirmation();
               if (current && (await attempt(current.run, current.done))) close();
             }}
           >
             {confirmation()?.action}
-          </button>
+          </Button>
         </div>
       </Dialog>
 
       <Dialog open={addingPasskey()} title={t("account.addPasskey")} onClose={close}>
         <form
           data-stack
-          onSubmit={async (event) => {
+          onSubmit={(event) => {
             event.preventDefault();
-            const name = passkeyName().trim();
-            if (
-              await attempt(
-                () => auth.passkey.addPasskey(name ? { name } : {}),
-                t("toast.passkeyAdded"),
-              )
-            ) {
-              setPasskeyName("");
-              close();
-            }
+            void addPasskey();
           }}
         >
           <p>{t("passkey.hint")}</p>
-          <input
-            data-input
-            maxLength={60}
-            placeholder={t("passkey.name")}
-            aria-label={t("passkey.name")}
-            value={passkeyName()}
-            onInput={(event) => setPasskeyName(event.currentTarget.value)}
-          />
+          <Input label={t("passkey.name")} value={passkeyName()} onInput={setPasskeyName} />
           <div data-actions data-row>
-            <button data-action type="button" onClick={close}>
-              {t("dialog.cancel")}
-            </button>
-            <button data-action data-tone="primary" type="submit" disabled={busy()}>
+            <Button onClick={close}>{t("dialog.cancel")}</Button>
+            <Button tone="primary" type="submit" loading={busy()}>
               {t("passkey.create")}
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>
@@ -268,54 +254,24 @@ export default function Account(props: {
           fallback={
             <form
               data-stack
-              onSubmit={async (event) => {
+              onSubmit={(event) => {
                 event.preventDefault();
-                setBusy(true);
-                try {
-                  const { key } = await fetch("/api/tokens", {
-                    method: "POST",
-                    body: {
-                      name: tokenName(),
-                      resource: resource(),
-                      scopes: props.resources[resource()]!,
-                    },
-                  });
-                  setCreated(key);
-                  setTokenName("");
-                  await router.refresh();
-                } catch {
-                  toast("error", t("error.generic"));
-                }
-                setBusy(false);
+                void createToken();
               }}
             >
               <p>{t("tokens.hint")}</p>
-              <input
-                data-input
-                required
-                maxLength={60}
-                placeholder={t("tokens.name")}
-                aria-label={t("tokens.name")}
-                value={tokenName()}
-                onInput={(event) => setTokenName(event.currentTarget.value)}
-              />
-              <select
-                data-input
-                aria-label={t("tokens.resource")}
+              <Input label={t("tokens.name")} required value={tokenName()} onInput={setTokenName} />
+              <Select
+                label={t("tokens.resource")}
                 value={resource()}
-                onChange={(event) => setResource(event.currentTarget.value)}
-              >
-                <For each={Object.keys(props.resources)}>
-                  {(item) => <option value={item}>{new URL(item).host}</option>}
-                </For>
-              </select>
+                options={props.resources.map((item) => ({ value: item.id, label: item.name }))}
+                onChange={setResource}
+              />
               <div data-actions data-row>
-                <button data-action type="button" onClick={close}>
-                  {t("dialog.cancel")}
-                </button>
-                <button data-action data-tone="primary" type="submit" disabled={busy()}>
+                <Button onClick={close}>{t("dialog.cancel")}</Button>
+                <Button tone="primary" type="submit" loading={busy()}>
                   {t("tokens.create")}
-                </button>
+                </Button>
               </div>
             </form>
           }
@@ -325,10 +281,8 @@ export default function Account(props: {
               <p>{t("tokens.once")}</p>
               <code data-secret>{key()}</code>
               <div data-actions data-row>
-                <button
-                  data-action
-                  type="button"
-                  onClick={async () => {
+                <Button
+                  action={async () => {
                     await navigator.clipboard.writeText(key());
                     setCopied(true);
                     toast("success", t("tokens.copied"));
@@ -338,10 +292,10 @@ export default function Account(props: {
                     <Check size={16} />
                   </Show>
                   {copied() ? t("tokens.copied") : t("tokens.copy")}
-                </button>
-                <button data-action data-tone="primary" type="button" onClick={close}>
+                </Button>
+                <Button tone="primary" onClick={close}>
                   {t("tokens.done")}
-                </button>
+                </Button>
               </div>
             </div>
           )}

@@ -32,9 +32,14 @@ export const loader = defineHandler(async (c) => {
           id: token.id,
           name: token.name || "",
           start: token.start || "",
-          resources: Object.keys(JSON.parse(token.permissions) as Record<string, string[]>),
+          apps: Object.keys(JSON.parse(token.permissions) as Record<string, string[]>).map(
+            (resource) => (resource in RESOURCES ? RESOURCES[resource]!.name : resource),
+          ),
         })),
-        resources: RESOURCES,
+        resources: Object.entries(RESOURCES).map(([id, resource]) => ({
+          id,
+          name: resource.name,
+        })),
       },
       client: null,
       linking: null,

@@ -8,6 +8,7 @@ import { translator } from "../i18n.ts";
 import type { Provider } from "../server/providers.ts";
 import type { Shared } from "../types.ts";
 import BrandIcon, { BRANDS } from "./BrandIcon.tsx";
+import Button from "./Button.tsx";
 import Page from "./Page.tsx";
 
 export default function SignIn(props: {
@@ -44,16 +45,14 @@ export default function SignIn(props: {
       <div data-actions>
         <For each={props.providers.filter((provider) => provider !== props.linking)}>
           {(provider) => (
-            <button data-action type="button" onClick={() => social(provider)}>
-              <BrandIcon brand={provider} />
+            <Button action={() => social(provider)} icon={<BrandIcon brand={provider} />}>
               {t("signIn.with", { provider: BRANDS[provider].title })}
-            </button>
+            </Button>
           )}
         </For>
-        <button data-action data-tone="primary" type="button" onClick={passkey}>
-          <KeyRound size={16} />
+        <Button tone="primary" action={passkey} icon={<KeyRound size={16} />}>
           {t("signIn.passkey")}
-        </button>
+        </Button>
       </div>
     </Page>
   );

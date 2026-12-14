@@ -196,7 +196,7 @@ test("a personal token works for its one resource until it is revoked", async ({
   await page.getByRole("button", { name: "New token" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("journal");
-  await dialog.getByLabel("Service").selectOption("https://noted-this.date/mcp");
+  await dialog.getByLabel("App").selectOption("https://noted-this.date/mcp");
   await dialog.getByRole("button", { name: "Create token" }).click();
   const token = await dialog.locator("[data-secret]").innerText();
   expect(token).toMatch(/^mat_/);

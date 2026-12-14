@@ -350,3 +350,45 @@ h2 {
     animation: none;
   }
 }
+
+[data-action] > [data-spin],
+[data-link] > [data-spin] {
+  animation: spin 700ms linear infinite;
+}
+
+button[data-loading]:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+[data-select] {
+  position: relative;
+  display: grid;
+}
+
+[data-select] > select {
+  appearance: none;
+  padding-right: 2.25rem;
+}
+
+[data-select] > svg {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-action] > [data-spin],
+  [data-link] > [data-spin] {
+    animation-duration: 2s;
+  }
+}

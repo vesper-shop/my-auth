@@ -14,20 +14,23 @@ const envSchema = z.object({
   AUTH_GOOGLE_CLIENT_SECRET: secret,
 });
 
-export const RESOURCES: Record<string, string[]> = {
-  "https://agent.yiming1234.cn": [],
-  "https://blog.kawa.ee": [],
-  "https://memos.kawa.ee": [],
-  "https://noted-this.date/mcp": [
-    "entries:create",
-    "entries:read",
-    "entries:update",
-    "entries:delete",
-    "photos:create",
-    "photos:read",
-    "tags:read",
-    "tags:update",
-  ],
+export const RESOURCES: Record<string, { name: string; scopes: string[] }> = {
+  "https://noted-this.date/mcp": {
+    name: "Vesper",
+    scopes: [
+      "entries:create",
+      "entries:read",
+      "entries:update",
+      "entries:delete",
+      "photos:create",
+      "photos:read",
+      "tags:read",
+      "tags:update",
+    ],
+  },
+  "https://blog.kawa.ee": { name: "my-blog", scopes: [] },
+  "https://memos.kawa.ee": { name: "my-memos", scopes: [] },
+  "https://agent.yiming1234.cn": { name: "my-agent", scopes: [] },
 };
 
 export const SCOPES = [
@@ -35,7 +38,7 @@ export const SCOPES = [
   "profile",
   "email",
   "offline_access",
-  ...Object.values(RESOURCES).flat(),
+  ...Object.values(RESOURCES).flatMap((resource) => resource.scopes),
 ];
 
 const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];

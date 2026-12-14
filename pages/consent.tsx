@@ -3,6 +3,7 @@ import { Check } from "lucide-solid";
 import { For } from "solid-js";
 import { auth } from "#src/client/auth.ts";
 import { toast } from "#src/client/toast.ts";
+import Button from "#src/components/Button.tsx";
 import Page from "#src/components/Page.tsx";
 import { translator } from "#src/i18n.ts";
 import type { Shared } from "#src/types.ts";
@@ -29,12 +30,10 @@ export default function ConsentPage(props: Props) {
         </For>
       </ul>
       <div data-actions data-row>
-        <button data-action type="button" onClick={() => answer(false)}>
-          {t("consent.deny")}
-        </button>
-        <button data-action data-tone="primary" type="button" onClick={() => answer(true)}>
+        <Button action={() => answer(false)}>{t("consent.deny")}</Button>
+        <Button tone="primary" action={() => answer(true)}>
           {t("consent.allow")}
-        </button>
+        </Button>
       </div>
     </Page>
   );
