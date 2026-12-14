@@ -2,13 +2,9 @@ import { useShared } from "@void/solid";
 import { Show, type JSX } from "solid-js";
 import { translator } from "../i18n.ts";
 import type { Shared } from "../types.ts";
+import Toaster from "./Toaster.tsx";
 
-export default function Page(props: {
-  title: string;
-  lede?: JSX.Element;
-  error?: string;
-  children: JSX.Element;
-}) {
+export default function Page(props: { title: string; lede?: JSX.Element; children: JSX.Element }) {
   const t = translator(useShared<Shared>().locale);
   return (
     <main data-auth>
@@ -24,12 +20,8 @@ export default function Page(props: {
           </Show>
         </hgroup>
         {props.children}
-        <Show when={props.error}>
-          <p data-note data-tone="error" role="alert">
-            {props.error}
-          </p>
-        </Show>
       </section>
+      <Toaster />
     </main>
   );
 }

@@ -4,6 +4,7 @@ import { createSignal, For, Show } from "solid-js";
 import { fetch } from "void/client";
 import { auth } from "../client/auth.ts";
 import { failureKey } from "../client/errors.ts";
+import { toast } from "../client/toast.ts";
 import { translator } from "../i18n.ts";
 import type { Provider } from "../server/providers.ts";
 import type { Shared } from "../types.ts";
@@ -17,6 +18,7 @@ interface Confirmation {
   title: string;
   body: string;
   action: string;
+  done: string;
   run: () => Promise<{ error: Failure }>;
 }
 
@@ -31,9 +33,7 @@ export default function Account(props: {
   const router = useRouter();
   const t = translator(shared.locale);
   const user = shared.user!;
-  const [error, setError] = createSignal("");
   const [busy, setBusy] = createSignal(false);
-  const [dialogError, setDialogError] = createSignal("");
   const [confirmation, setConfirmation] = createSignal<Confirmation | null>(null);
   const [addingPasskey, setAddingPasskey] = createSignal(false);
   const [passkeyName, setPasskeyName] = createSignal("");
@@ -43,15 +43,15 @@ export default function Account(props: {
   const [created, setCreated] = createSignal("");
   const [copied, setCopied] = createSignal(false);
 
-  async function attempt(run: () => Promise<{ error: Failure }>) {
+  async function attempt(run: () => Promise<{ error: Failure }>, done: string) {
     setBusy(true);
-    setDialogError("");
     const { error: failure } = await run();
     setBusy(false);
     if (failure) {
-      setDialogError(t(failureKey(failure)));
+      toast("error", t(failureKey(failure)));
       return false;
     }
+    toast("success", done);
     await router.refresh();
     return true;
   }
@@ -62,16 +62,12 @@ export default function Account(props: {
     setAddingToken(false);
     setCreated("");
     setCopied(false);
-    setDialogError("");
   }
 
-  const confirm = (next: Confirmation) => {
-    setDialogError("");
-    setConfirmation(next);
-  };
+  const confirm = (next: Confirmation) => setConfirmation(next);
 
   return (
-    <Page title={user.name} lede={user.email} error={error()}>
+    <Page title={user.name} lede={user.email}>
       <div data-group>
         <h2>{t("account.passkeys")}</h2>
         <ul data-list>
@@ -88,6 +84,7 @@ export default function Account(props: {
                       title: t("confirm.removePasskey"),
                       body: t("confirm.removePasskeyBody", { name: passkey.name || "Passkey" }),
                       action: t("account.remove"),
+                      done: t("toast.passkeyRemoved"),
                       run: () => auth.passkey.deletePasskey({ id: passkey.id }),
                     })
                   }
@@ -124,6 +121,7 @@ export default function Account(props: {
                       title: t("confirm.revokeToken"),
                       body: t("confirm.revokeTokenBody", { name: token.name }),
                       action: t("tokens.revoke"),
+                      done: t("toast.tokenRevoked"),
                       run: () => auth.apiKey.delete({ keyId: token.id }),
                     })
                   }
@@ -157,12 +155,11 @@ export default function Account(props: {
                           data-link
                           type="button"
                           onClick={async () => {
-                            setError("");
                             const { error: failure } = await auth.linkSocial({
                               provider,
                               callbackURL: "/",
                             });
-                            if (failure) setError(t(failureKey(failure)));
+                            if (failure) toast("error", t(failureKey(failure)));
                           }}
                         >
                           {t("account.link")}
@@ -179,6 +176,7 @@ export default function Account(props: {
                               title: t("confirm.unlink", { provider: BRANDS[provider].title }),
                               body: t("confirm.unlinkBody"),
                               action: t("account.unlink"),
+                              done: t("toast.unlinked", { provider: BRANDS[provider].title }),
                               run: () => auth.unlinkAccount({ accountId: account().id }),
                             })
                           }
@@ -208,7 +206,6 @@ export default function Account(props: {
 
       <Dialog open={confirmation() !== null} title={confirmation()?.title ?? ""} onClose={close}>
         <p>{confirmation()?.body}</p>
-        <DialogError text={dialogError()} />
         <div data-actions data-row>
           <button data-action type="button" onClick={close}>
             {t("dialog.cancel")}
@@ -220,7 +217,7 @@ export default function Account(props: {
             disabled={busy()}
             onClick={async () => {
               const current = confirmation();
-              if (current && (await attempt(current.run))) close();
+              if (current && (await attempt(current.run, current.done))) close();
             }}
           >
             {confirmation()?.action}
@@ -234,7 +231,12 @@ export default function Account(props: {
           onSubmit={async (event) => {
             event.preventDefault();
             const name = passkeyName().trim();
-            if (await attempt(() => auth.passkey.addPasskey(name ? { name } : {}))) {
+            if (
+              await attempt(
+                () => auth.passkey.addPasskey(name ? { name } : {}),
+                t("toast.passkeyAdded"),
+              )
+            ) {
               setPasskeyName("");
               close();
             }
@@ -249,7 +251,6 @@ export default function Account(props: {
             value={passkeyName()}
             onInput={(event) => setPasskeyName(event.currentTarget.value)}
           />
-          <DialogError text={dialogError()} />
           <div data-actions data-row>
             <button data-action type="button" onClick={close}>
               {t("dialog.cancel")}
@@ -270,7 +271,6 @@ export default function Account(props: {
               onSubmit={async (event) => {
                 event.preventDefault();
                 setBusy(true);
-                setDialogError("");
                 try {
                   const { key } = await fetch("/api/tokens", {
                     method: "POST",
@@ -284,7 +284,7 @@ export default function Account(props: {
                   setTokenName("");
                   await router.refresh();
                 } catch {
-                  setDialogError(t("error.generic"));
+                  toast("error", t("error.generic"));
                 }
                 setBusy(false);
               }}
@@ -309,7 +309,6 @@ export default function Account(props: {
                   {(item) => <option value={item}>{new URL(item).host}</option>}
                 </For>
               </select>
-              <DialogError text={dialogError()} />
               <div data-actions data-row>
                 <button data-action type="button" onClick={close}>
                   {t("dialog.cancel")}
@@ -332,6 +331,7 @@ export default function Account(props: {
                   onClick={async () => {
                     await navigator.clipboard.writeText(key());
                     setCopied(true);
+                    toast("success", t("tokens.copied"));
                   }}
                 >
                   <Show when={copied()} fallback={<Copy size={16} />}>
@@ -348,15 +348,5 @@ export default function Account(props: {
         </Show>
       </Dialog>
     </Page>
-  );
-}
-
-function DialogError(props: { text: string }) {
-  return (
-    <Show when={props.text}>
-      <p data-note data-tone="error" role="alert">
-        {props.text}
-      </p>
-    </Show>
   );
 }

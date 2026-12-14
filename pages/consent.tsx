@@ -1,7 +1,8 @@
 import { useShared } from "@void/solid";
 import { Check } from "lucide-solid";
-import { createSignal, For } from "solid-js";
+import { For } from "solid-js";
 import { auth } from "#src/client/auth.ts";
+import { toast } from "#src/client/toast.ts";
 import Page from "#src/components/Page.tsx";
 import { translator } from "#src/i18n.ts";
 import type { Shared } from "#src/types.ts";
@@ -9,19 +10,14 @@ import type { Props } from "./consent.server.ts";
 
 export default function ConsentPage(props: Props) {
   const t = translator(useShared<Shared>().locale);
-  const [error, setError] = createSignal("");
 
   async function answer(accept: boolean) {
     const { error: failure } = await auth.oauth2.consent({ accept });
-    if (failure) setError(t("consent.failed"));
+    if (failure) toast("error", t("consent.failed"));
   }
 
   return (
-    <Page
-      title={t("consent.title")}
-      lede={t("consent.lede", { client: props.client })}
-      error={error()}
-    >
+    <Page title={t("consent.title")} lede={t("consent.lede", { client: props.client })}>
       <ul data-list>
         <For each={props.scopes}>
           {(scope) => (

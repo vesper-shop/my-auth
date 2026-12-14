@@ -175,17 +175,6 @@ h2 {
   background: var(--accent);
 }
 
-[data-note] {
-  margin: 0;
-  color: var(--muted);
-  text-align: center;
-  text-wrap: pretty;
-}
-
-[data-note][data-tone="error"] {
-  color: var(--destructive);
-}
-
 [data-group] {
   display: grid;
   gap: 0.75rem;
@@ -306,4 +295,58 @@ h2 {
     monospace;
   overflow-wrap: anywhere;
   user-select: all;
+}
+
+[data-toasts] {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+}
+
+[data-toasts]:popover-open {
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+[data-toast] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 22rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background: var(--card);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+  text-align: start;
+  pointer-events: auto;
+  animation: toast-in 180ms ease-out;
+}
+
+[data-toast] > svg {
+  flex-shrink: 0;
+}
+
+[data-toast][data-tone="error"] > svg {
+  color: var(--destructive);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-toast] {
+    animation: none;
+  }
 }
