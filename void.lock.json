@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "source": {
+    "name": "my-auth",
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "my-auth"
+      }
+    ],
+    "workers_dev": false,
+    "preview_urls": false,
+    "observability": {
+      "enabled": true,
+      "logs": {
+        "invocation_logs": false
+      },
+      "traces": {
+        "enabled": true
+      },
+      "issues": {
+        "enabled": true
+      }
+    },
+    "routes": [
+      {
+        "pattern": "auth.yiming1234.cn",
+        "custom_domain": true
+      }
+    ]
+  },
+  "resolved": {
+    "name": "my-auth",
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "my-auth",
+        "database_id": "c8c06c57-f365-48f6-9d08-f6ba85a02bc1",
+        "migrations_dir": "./db/migrations"
+      }
+    ],
+    "observability": {
+      "enabled": true,
+      "logs": {
+        "invocation_logs": false
+      },
+      "traces": {
+        "enabled": true
+      },
+      "issues": {
+        "enabled": true
+      }
+    },
+    "routes": [
+      {
+        "pattern": "auth.yiming1234.cn",
+        "custom_domain": true
+      }
+    ],
+    "account_id": "fb71c4eceaf623ae1b19b8b37d7a38cf",
+    "workers_dev": false,
+    "preview_urls": false
+  },
+  "text": "{\n  \"name\": \"my-auth\",\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"my-auth\",\n      \"database_id\": \"c8c06c57-f365-48f6-9d08-f6ba85a02bc1\",\n      \"migrations_dir\": \"./db/migrations\"\n    }\n  ],\n  \"observability\": {\n    \"enabled\": true,\n    \"logs\": {\n      \"invocation_logs\": false\n    },\n    \"traces\": {\n      \"enabled\": true\n    },\n    \"issues\": {\n      \"enabled\": true\n    }\n  },\n  \"routes\": [\n    {\n      \"pattern\": \"auth.yiming1234.cn\",\n      \"custom_domain\": true\n    }\n  ],\n  \"account_id\": \"fb71c4eceaf623ae1b19b8b37d7a38cf\",\n  \"workers_dev\": false,\n  \"preview_urls\": false\n}\n"
+}

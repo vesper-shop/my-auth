@@ -1,0 +1,13 @@
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
+
+overrides:
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000
+
+update:
+  ignoreDeps:
+    - typescript
+
+minimumReleaseAge: 1440

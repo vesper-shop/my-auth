@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797214616815,
+      "tag": "20261214021656_high_landau",
+      "breakpoints": true
+    }
+  ]
+}

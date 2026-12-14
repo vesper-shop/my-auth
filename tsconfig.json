@@ -1,0 +1,33 @@
+{
+  "extends": "./.void/tsconfig.json",
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "types": ["node", "void/env", "vite-plus/client"],
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js"
+  },
+  "include": [
+    "pages",
+    "routes",
+    "routes/.well-known/**/*.ts",
+    "middleware",
+    "src",
+    "db",
+    "e2e",
+    "auth.ts",
+    "env.ts",
+    "vite.config.ts",
+    "void.config.ts",
+    "playwright.config.ts"
+  ]
+}
