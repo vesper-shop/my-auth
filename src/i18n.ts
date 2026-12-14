@@ -25,6 +25,21 @@ const en = {
   "scope.profile": "Your name and avatar",
   "scope.email": "Your email address",
   "scope.offline_access": "Stay signed in",
+  "scope.entries:create": "Write new records",
+  "scope.entries:read": "Read your records",
+  "scope.entries:update": "Edit your records",
+  "scope.entries:delete": "Delete your records",
+  "scope.photos:create": "Upload photos",
+  "scope.photos:read": "See your photos",
+  "scope.tags:read": "See your tags",
+  "scope.tags:update": "Edit your tags",
+  "tokens.title": "Personal tokens",
+  "tokens.none": "No tokens yet.",
+  "tokens.name": "Name",
+  "tokens.resource": "Service",
+  "tokens.create": "Create token",
+  "tokens.once": "Copy it now; it won't be shown again.",
+  "tokens.revoke": "Revoke",
 };
 
 const zhCN: typeof en = {
@@ -53,6 +68,21 @@ const zhCN: typeof en = {
   "scope.profile": "你的名字和头像",
   "scope.email": "你的邮箱地址",
   "scope.offline_access": "保持登录",
+  "scope.entries:create": "新建记录",
+  "scope.entries:read": "读取你的记录",
+  "scope.entries:update": "修改你的记录",
+  "scope.entries:delete": "删除你的记录",
+  "scope.photos:create": "上传照片",
+  "scope.photos:read": "查看你的照片",
+  "scope.tags:read": "查看你的标签",
+  "scope.tags:update": "修改你的标签",
+  "tokens.title": "个人 token",
+  "tokens.none": "还没有 token。",
+  "tokens.name": "名称",
+  "tokens.resource": "服务",
+  "tokens.create": "创建 token",
+  "tokens.once": "现在复制，之后不会再显示。",
+  "tokens.revoke": "撤销",
 };
 
 export type MessageKey = keyof typeof en;
@@ -78,6 +108,10 @@ export function translator(locale: Locale) {
     });
 }
 
-export const isScope = (
-  scope: string,
-): scope is "openid" | "profile" | "email" | "offline_access" => `scope.${scope}` in en;
+type Scope = MessageKey extends infer Key
+  ? Key extends `scope.${infer Name}`
+    ? Name
+    : never
+  : never;
+
+export const isScope = (scope: string): scope is Scope => `scope.${scope}` in en;

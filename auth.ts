@@ -1,3 +1,4 @@
+import { apiKey } from "@better-auth/api-key";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { passkey } from "@better-auth/passkey";
 import { jwt } from "better-auth/plugins";
@@ -13,7 +14,31 @@ const envSchema = z.object({
   AUTH_GOOGLE_CLIENT_SECRET: secret,
 });
 
-export const SCOPES = ["openid", "profile", "email", "offline_access"];
+export const RESOURCES: Record<string, string[]> = {
+  "https://agent.yiming1234.cn": [],
+  "https://blog.kawa.ee": [],
+  "https://memos.kawa.ee": [],
+  "https://noted-this.date/mcp": [
+    "entries:create",
+    "entries:read",
+    "entries:update",
+    "entries:delete",
+    "photos:create",
+    "photos:read",
+    "tags:read",
+    "tags:update",
+  ],
+};
+
+export const SCOPES = [
+  "openid",
+  "profile",
+  "email",
+  "offline_access",
+  ...Object.values(RESOURCES).flat(),
+];
+
+const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
 
 export default defineAuth(({ defaults, env, request }) => {
   const origin = new URL(request.url).origin;
@@ -42,8 +67,13 @@ export default defineAuth(({ defaults, env, request }) => {
         loginPage: "/",
         consentPage: "/consent",
         scopes: SCOPES,
-        allowDynamicClientRegistration: false,
+        resources: Object.keys(RESOURCES),
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        enforcePerClientResources: false,
+        allowInsecureRedirectUri: (url) => LOOPBACK.includes(url.hostname),
       }),
+      apiKey({ defaultPrefix: "mat_", rateLimit: { enabled: false } }),
     ],
   };
 });

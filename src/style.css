@@ -226,3 +226,31 @@ h2 {
 [data-list] [data-empty] {
   color: var(--muted);
 }
+
+[data-form] {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+}
+
+[data-form] > :is(input, select) {
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--input);
+  border-radius: 0.5rem;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+
+[data-form] > [data-action] {
+  grid-column: 1 / -1;
+}
+
+[data-note] > code {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

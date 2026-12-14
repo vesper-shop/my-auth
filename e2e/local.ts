@@ -80,6 +80,7 @@ export function addClient(name: string, redirectUri: string, skipConsent: boolea
 
 export function deleteUser(userId: string) {
   const db = localDatabase();
+  db.prepare("delete from apikey where referenceId = ?").run(userId);
   db.prepare("delete from user where id = ?").run(userId);
   db.close();
 }

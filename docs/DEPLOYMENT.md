@@ -11,9 +11,17 @@ go in `.env`; without them only passkeys sign in.
 
 ## Clients
 
-Discovery is at `/.well-known/openid-configuration`. There is no registration endpoint: a client is a row in
-`oauthClient`, and its list columns hold a JSON array encoded once more as a string. A first-party app is a public
-PKCE client that skips consent:
+Discovery is at `/.well-known/openid-configuration`. Protected resources are `RESOURCES` in `auth.ts`; a token
+request with `resource=<one of them>` returns a JWT whose `aud` is that resource, and resources verify it locally
+against `/api/auth/jwks`. Other clients, such as MCP hosts, register themselves at the registration endpoint without
+credentials and always see the consent page; plain-http redirects are accepted only on loopback hosts.
+
+Personal tokens are better-auth API keys with the prefix `mat_`, made on the account page for one resource with all
+its scopes (`permissions` maps the resource to them). A resource checks one with `POST /api/tokens/verify`
+(`{ token, resource }`), which answers `{ sub, scope, name }` or 401.
+
+A first-party app is a row in `oauthClient` (its list columns hold a JSON array encoded once more as a string): a
+public PKCE client that skips consent:
 
 ```sql
 INSERT INTO oauthClient (id, clientId, name, redirectUris, scopes, grantTypes, responseTypes,

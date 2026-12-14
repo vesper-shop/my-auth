@@ -1,6 +1,6 @@
 import { expect, request as api, test, type Page } from "@playwright/test";
 import { createHash, randomBytes } from "node:crypto";
-import { decodeJwt } from "jose";
+import { createRemoteJWKSet, decodeJwt, jwtVerify } from "jose";
 import { addClient, deleteUser, signIn } from "./local.ts";
 
 const REDIRECT = "http://127.0.0.1:43124/callback";
@@ -119,5 +119,96 @@ test("a first-party app skips consent and an unknown visitor lands on sign-in", 
   const location = new URL(answer.url);
   expect(location.origin + location.pathname).toBe(REDIRECT);
   expect(location.searchParams.get("code")).toBeTruthy();
+  deleteUser(account.userId);
+});
+
+test("an AI client registers itself and gets a token bound to one resource", async ({
+  browser,
+  baseURL,
+}) => {
+  const account = signIn("MCP Person");
+  const page = await browser.newPage({ storageState: account.state });
+  const anonymous = await api.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+  const discovery = await (await anonymous.get("/.well-known/openid-configuration")).json();
+  const registered = await anonymous.post(discovery.registration_endpoint, {
+    data: {
+      client_name: "Some AI",
+      redirect_uris: [REDIRECT],
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+    },
+  });
+  expect(registered.status()).toBe(201);
+  const { client_id: clientId } = await registered.json();
+  let code = "";
+  await page.route(`${REDIRECT}**`, (route) => {
+    code = new URL(route.request().url()).searchParams.get("code")!;
+    return route.fulfill({ body: "done" });
+  });
+  const resource = "https://blog.kawa.ee";
+  const verifier = randomBytes(32).toString("base64url");
+  const authorize = new URL(discovery.authorization_endpoint);
+  authorize.search = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: REDIRECT,
+    scope: "openid profile",
+    state: "e2e",
+    resource,
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+    code_challenge_method: "S256",
+  }).toString();
+  await page.goto(authorize.href, { waitUntil: "networkidle" });
+  await expect(page.getByText("Some AI asks for:")).toBeVisible();
+  await page.getByRole("button", { name: "Allow" }).click();
+  await expect.poll(() => code).not.toBe("");
+  const tokens = await (
+    await anonymous.post(discovery.token_endpoint, {
+      form: {
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: REDIRECT,
+        client_id: clientId,
+        code_verifier: verifier,
+        resource,
+      },
+    })
+  ).json();
+  const { payload } = await jwtVerify(
+    tokens.access_token,
+    createRemoteJWKSet(new URL(discovery.jwks_uri)),
+    {
+      issuer: discovery.issuer,
+      audience: resource,
+    },
+  );
+  expect(payload.sub).toBe(account.userId);
+  deleteUser(account.userId);
+});
+
+test("a personal token works for its one resource until it is revoked", async ({ browser }) => {
+  const account = signIn("Token Person");
+  const page = await browser.newPage({ storageState: account.state });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByPlaceholder("Name").fill("journal");
+  await page.getByLabel("Service").selectOption("https://noted-this.date/mcp");
+  await page.getByRole("button", { name: "Create token" }).click();
+  const token = await page.locator("[data-note] code").innerText();
+  expect(token).toMatch(/^mat_/);
+
+  const verify = (resource: string) =>
+    page.request.post("/api/tokens/verify", { data: { token, resource } });
+  const granted = await verify("https://noted-this.date/mcp");
+  expect(await granted.json()).toEqual({
+    sub: account.userId,
+    scope: expect.stringContaining("entries:read"),
+    name: "journal",
+  });
+  expect((await verify("https://blog.kawa.ee")).status()).toBe(401);
+
+  await page.getByRole("listitem").filter({ hasText: "journal" }).getByRole("button").click();
+  await expect(page.getByText("No tokens yet.")).toBeVisible();
+  expect((await verify("https://noted-this.date/mcp")).status()).toBe(401);
   deleteUser(account.userId);
 });

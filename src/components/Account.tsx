@@ -1,6 +1,7 @@
 import { useRouter, useShared } from "@void/solid";
-import { KeyRound, LogOut, Plus } from "lucide-solid";
+import { KeyRound, KeySquare, LogOut, Plus } from "lucide-solid";
 import { createSignal, For, Show } from "solid-js";
+import { fetch } from "void/client";
 import { auth } from "../client/auth.ts";
 import { translator } from "../i18n.ts";
 import type { Provider } from "../server/providers.ts";
@@ -14,11 +15,16 @@ export default function Account(props: {
   providers: Provider[];
   passkeys: { id: string; name: string | null }[];
   accounts: { id: string; providerId: string }[];
+  tokens: { id: string; name: string; start: string; resources: string[] }[];
+  resources: Record<string, string[]>;
 }) {
   const shared = useShared<Shared>();
   const router = useRouter();
   const t = translator(shared.locale);
   const [error, setError] = createSignal("");
+  const [created, setCreated] = createSignal("");
+  const [tokenName, setTokenName] = createSignal("");
+  const [resource, setResource] = createSignal(Object.keys(props.resources)[0]!);
   const user = shared.user!;
 
   async function task(run: () => Promise<{ error: Failure }>) {
@@ -53,6 +59,76 @@ export default function Account(props: {
           <Plus size={16} />
           {t("account.addPasskey")}
         </button>
+      </div>
+      <div data-group>
+        <h2>{t("tokens.title")}</h2>
+        <ul data-list>
+          <For each={props.tokens} fallback={<li data-empty>{t("tokens.none")}</li>}>
+            {(token) => (
+              <li>
+                <KeySquare size={15} />
+                <span>
+                  {token.name} · {token.start}… · {token.resources.join(", ")}
+                </span>
+                <button
+                  data-link
+                  type="button"
+                  onClick={() => task(() => auth.apiKey.delete({ keyId: token.id }))}
+                >
+                  {t("tokens.revoke")}
+                </button>
+              </li>
+            )}
+          </For>
+        </ul>
+        <Show when={created()}>
+          <p data-note>
+            {t("tokens.once")} <code>{created()}</code>
+          </p>
+        </Show>
+        <form
+          data-form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setError("");
+            try {
+              const { key } = await fetch("/api/tokens", {
+                method: "POST",
+                body: {
+                  name: tokenName(),
+                  resource: resource(),
+                  scopes: props.resources[resource()]!,
+                },
+              });
+              setCreated(key);
+              setTokenName("");
+              await router.refresh();
+            } catch (failure) {
+              setError(failure instanceof Error ? failure.message : String(failure));
+            }
+          }}
+        >
+          <input
+            required
+            maxLength={60}
+            placeholder={t("tokens.name")}
+            value={tokenName()}
+            onInput={(event) => setTokenName(event.currentTarget.value)}
+          />
+          <select
+            aria-label={t("tokens.resource")}
+            value={resource()}
+            onChange={(event) => setResource(event.currentTarget.value)}
+          >
+            <For each={Object.keys(props.resources)}>
+              {(resource) => <option value={resource}>{new URL(resource).host}</option>}
+            </For>
+          </select>
+          <button data-action type="submit">
+            <Plus size={16} />
+            {t("tokens.create")}
+          </button>
+        </form>
       </div>
       <Show when={props.providers.length}>
         <div data-group>

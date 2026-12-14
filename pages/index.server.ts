@@ -1,5 +1,6 @@
 import { defineHandler, defineHead, type InferProps } from "void";
 import { db, sql } from "void/db";
+import { RESOURCES } from "../auth.ts";
 import { env } from "void/env";
 import { translator } from "#src/i18n.ts";
 import { enabledProviders } from "#src/server/providers.ts";
@@ -11,15 +12,33 @@ export const loader = defineHandler(async (c) => {
   const providers = enabledProviders(env);
   const { user } = c.get("shared");
   if (user) {
-    const [passkeys, accounts] = await Promise.all([
+    const [passkeys, accounts, tokens] = await Promise.all([
       db.all<{ id: string; name: string | null }>(
         sql`SELECT id, name FROM passkey WHERE userId = ${user.id} ORDER BY createdAt`,
       ),
       db.all<{ id: string; providerId: string }>(
         sql`SELECT id, providerId FROM account WHERE userId = ${user.id}`,
       ),
+      db.all<{ id: string; name: string | null; start: string | null; permissions: string }>(
+        sql`SELECT id, name, start, permissions FROM apikey WHERE referenceId = ${user.id} ORDER BY createdAt`,
+      ),
     ]);
-    return { providers, account: { passkeys, accounts }, client: null, linking: null };
+    return {
+      providers,
+      account: {
+        passkeys,
+        accounts,
+        tokens: tokens.map((token) => ({
+          id: token.id,
+          name: token.name || "",
+          start: token.start || "",
+          resources: Object.keys(JSON.parse(token.permissions) as Record<string, string[]>),
+        })),
+        resources: RESOURCES,
+      },
+      client: null,
+      linking: null,
+    };
   }
   const clientId = query.get("client_id");
   const client = clientId
