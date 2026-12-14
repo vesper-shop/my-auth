@@ -227,13 +227,59 @@ h2 {
   color: var(--muted);
 }
 
-[data-form] {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+[data-list] li > span > small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
 
-[data-form] > :is(input, select) {
+[data-action][data-tone="destructive"] {
+  border-color: transparent;
+  color: #fff;
+  background: var(--destructive);
+}
+
+[data-action][data-tone="destructive"]:hover {
+  background: color-mix(in srgb, var(--destructive) 90%, transparent);
+}
+
+[data-dialog] {
+  width: min(calc(100% - 2rem), 24rem);
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 15%);
+}
+
+[data-dialog][open] {
+  display: grid;
+  gap: 1rem;
+}
+
+[data-dialog]::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+[data-dialog] > h2 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+[data-dialog] p {
+  margin: 0;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+[data-stack] {
+  display: grid;
+  gap: 1rem;
+}
+
+[data-input] {
+  width: 100%;
   min-width: 0;
   height: 2.25rem;
   padding: 0 0.75rem;
@@ -244,20 +290,20 @@ h2 {
   font: inherit;
 }
 
-[data-form] > [data-action] {
-  grid-column: 1 / -1;
+[data-input]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
 }
 
-[data-note] > code {
-  display: block;
-  margin-top: 0.5rem;
-  color: var(--foreground);
+[data-secret] {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--accent);
+  font:
+    0.8125rem/1.5 ui-monospace,
+    "SF Mono",
+    monospace;
   overflow-wrap: anywhere;
   user-select: all;
-}
-
-[data-list] li > span > small {
-  display: block;
-  color: var(--muted);
-  font-size: 0.8125rem;
 }

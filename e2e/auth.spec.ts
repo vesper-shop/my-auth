@@ -29,7 +29,9 @@ test("a signed-in user adds a passkey, signs out and signs back in with it", asy
   await expect(page.getByRole("heading", { name: "Passkey Person" })).toBeVisible();
   await expect(page.getByText("No passkeys yet.")).toBeVisible();
   await page.getByRole("button", { name: "Add passkey" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Passkey" }).first()).toBeVisible();
+  await page.getByRole("dialog").getByLabel("Name, e.g. MacBook").fill("Laptop");
+  await page.getByRole("button", { name: "Create passkey" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Laptop" })).toBeVisible();
   await expect(page.getByText("No passkeys yet.")).toBeHidden();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
@@ -191,11 +193,14 @@ test("a personal token works for its one resource until it is revoked", async ({
   const account = signIn("Token Person");
   const page = await browser.newPage({ storageState: account.state });
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.getByPlaceholder("Name").fill("journal");
-  await page.getByLabel("Service").selectOption("https://noted-this.date/mcp");
-  await page.getByRole("button", { name: "Create token" }).click();
-  const token = await page.locator("[data-note] code").innerText();
+  await page.getByRole("button", { name: "New token" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("journal");
+  await dialog.getByLabel("Service").selectOption("https://noted-this.date/mcp");
+  await dialog.getByRole("button", { name: "Create token" }).click();
+  const token = await dialog.locator("[data-secret]").innerText();
   expect(token).toMatch(/^mat_/);
+  await dialog.getByRole("button", { name: "Done" }).click();
 
   const verify = (resource: string) =>
     page.request.post("/api/tokens/verify", { data: { token, resource } });
@@ -208,6 +213,7 @@ test("a personal token works for its one resource until it is revoked", async ({
   expect((await verify("https://blog.kawa.ee")).status()).toBe(401);
 
   await page.getByRole("listitem").filter({ hasText: "journal" }).getByRole("button").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Revoke" }).click();
   await expect(page.getByText("No tokens yet.")).toBeVisible();
   expect((await verify("https://noted-this.date/mcp")).status()).toBe(401);
   deleteUser(account.userId);

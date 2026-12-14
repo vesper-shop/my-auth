@@ -1,15 +1,24 @@
 import { useRouter, useShared } from "@void/solid";
-import { KeyRound, KeySquare, LogOut, Plus } from "lucide-solid";
+import { Check, Copy, KeyRound, KeySquare, LogOut, Plus } from "lucide-solid";
 import { createSignal, For, Show } from "solid-js";
 import { fetch } from "void/client";
 import { auth } from "../client/auth.ts";
+import { failureKey } from "../client/errors.ts";
 import { translator } from "../i18n.ts";
 import type { Provider } from "../server/providers.ts";
 import type { Shared } from "../types.ts";
 import BrandIcon, { BRANDS } from "./BrandIcon.tsx";
+import Dialog from "./Dialog.tsx";
 import Page from "./Page.tsx";
 
-type Failure = { message?: string | undefined; statusText: string } | null;
+type Failure = object | null;
+
+interface Confirmation {
+  title: string;
+  body: string;
+  action: string;
+  run: () => Promise<{ error: Failure }>;
+}
 
 export default function Account(props: {
   providers: Provider[];
@@ -21,18 +30,45 @@ export default function Account(props: {
   const shared = useShared<Shared>();
   const router = useRouter();
   const t = translator(shared.locale);
+  const user = shared.user!;
   const [error, setError] = createSignal("");
-  const [created, setCreated] = createSignal("");
+  const [busy, setBusy] = createSignal(false);
+  const [dialogError, setDialogError] = createSignal("");
+  const [confirmation, setConfirmation] = createSignal<Confirmation | null>(null);
+  const [addingPasskey, setAddingPasskey] = createSignal(false);
+  const [passkeyName, setPasskeyName] = createSignal("");
+  const [addingToken, setAddingToken] = createSignal(false);
   const [tokenName, setTokenName] = createSignal("");
   const [resource, setResource] = createSignal(Object.keys(props.resources)[0]!);
-  const user = shared.user!;
+  const [created, setCreated] = createSignal("");
+  const [copied, setCopied] = createSignal(false);
 
-  async function task(run: () => Promise<{ error: Failure }>) {
-    setError("");
+  async function attempt(run: () => Promise<{ error: Failure }>) {
+    setBusy(true);
+    setDialogError("");
     const { error: failure } = await run();
-    if (failure) return setError(failure.message || failure.statusText);
+    setBusy(false);
+    if (failure) {
+      setDialogError(t(failureKey(failure)));
+      return false;
+    }
     await router.refresh();
+    return true;
   }
+
+  function close() {
+    setConfirmation(null);
+    setAddingPasskey(false);
+    setAddingToken(false);
+    setCreated("");
+    setCopied(false);
+    setDialogError("");
+  }
+
+  const confirm = (next: Confirmation) => {
+    setDialogError("");
+    setConfirmation(next);
+  };
 
   return (
     <Page title={user.name} lede={user.email} error={error()}>
@@ -47,7 +83,14 @@ export default function Account(props: {
                 <button
                   data-link
                   type="button"
-                  onClick={() => task(() => auth.passkey.deletePasskey({ id: passkey.id }))}
+                  onClick={() =>
+                    confirm({
+                      title: t("confirm.removePasskey"),
+                      body: t("confirm.removePasskeyBody", { name: passkey.name || "Passkey" }),
+                      action: t("account.remove"),
+                      run: () => auth.passkey.deletePasskey({ id: passkey.id }),
+                    })
+                  }
                 >
                   {t("account.remove")}
                 </button>
@@ -55,7 +98,7 @@ export default function Account(props: {
             )}
           </For>
         </ul>
-        <button data-action type="button" onClick={() => task(() => auth.passkey.addPasskey())}>
+        <button data-action type="button" onClick={() => setAddingPasskey(true)}>
           <Plus size={16} />
           {t("account.addPasskey")}
         </button>
@@ -70,14 +113,20 @@ export default function Account(props: {
                 <span>
                   {token.name}
                   <small>
-                    {token.start}… ·{" "}
-                    {token.resources.map((resource) => new URL(resource).host).join(", ")}
+                    {token.start}… · {token.resources.map((item) => new URL(item).host).join(", ")}
                   </small>
                 </span>
                 <button
                   data-link
                   type="button"
-                  onClick={() => task(() => auth.apiKey.delete({ keyId: token.id }))}
+                  onClick={() =>
+                    confirm({
+                      title: t("confirm.revokeToken"),
+                      body: t("confirm.revokeTokenBody", { name: token.name }),
+                      action: t("tokens.revoke"),
+                      run: () => auth.apiKey.delete({ keyId: token.id }),
+                    })
+                  }
                 >
                   {t("tokens.revoke")}
                 </button>
@@ -85,54 +134,10 @@ export default function Account(props: {
             )}
           </For>
         </ul>
-        <Show when={created()}>
-          <p data-note>
-            {t("tokens.once")} <code>{created()}</code>
-          </p>
-        </Show>
-        <form
-          data-form
-          onSubmit={async (event) => {
-            event.preventDefault();
-            setError("");
-            try {
-              const { key } = await fetch("/api/tokens", {
-                method: "POST",
-                body: {
-                  name: tokenName(),
-                  resource: resource(),
-                  scopes: props.resources[resource()]!,
-                },
-              });
-              setCreated(key);
-              setTokenName("");
-              await router.refresh();
-            } catch (failure) {
-              setError(failure instanceof Error ? failure.message : String(failure));
-            }
-          }}
-        >
-          <input
-            required
-            maxLength={60}
-            placeholder={t("tokens.name")}
-            value={tokenName()}
-            onInput={(event) => setTokenName(event.currentTarget.value)}
-          />
-          <select
-            aria-label={t("tokens.resource")}
-            value={resource()}
-            onChange={(event) => setResource(event.currentTarget.value)}
-          >
-            <For each={Object.keys(props.resources)}>
-              {(resource) => <option value={resource}>{new URL(resource).host}</option>}
-            </For>
-          </select>
-          <button data-action type="submit">
-            <Plus size={16} />
-            {t("tokens.create")}
-          </button>
-        </form>
+        <button data-action type="button" onClick={() => setAddingToken(true)}>
+          <Plus size={16} />
+          {t("tokens.new")}
+        </button>
       </div>
       <Show when={props.providers.length}>
         <div data-group>
@@ -151,9 +156,14 @@ export default function Account(props: {
                         <button
                           data-link
                           type="button"
-                          onClick={() =>
-                            task(() => auth.linkSocial({ provider, callbackURL: "/" }))
-                          }
+                          onClick={async () => {
+                            setError("");
+                            const { error: failure } = await auth.linkSocial({
+                              provider,
+                              callbackURL: "/",
+                            });
+                            if (failure) setError(t(failureKey(failure)));
+                          }}
                         >
                           {t("account.link")}
                         </button>
@@ -165,7 +175,12 @@ export default function Account(props: {
                           type="button"
                           disabled={props.accounts.length === 1}
                           onClick={() =>
-                            task(() => auth.unlinkAccount({ accountId: account().id }))
+                            confirm({
+                              title: t("confirm.unlink", { provider: BRANDS[provider].title }),
+                              body: t("confirm.unlinkBody"),
+                              action: t("account.unlink"),
+                              run: () => auth.unlinkAccount({ accountId: account().id }),
+                            })
                           }
                         >
                           {t("account.unlink")}
@@ -190,6 +205,158 @@ export default function Account(props: {
         <LogOut size={16} />
         {t("account.signOut")}
       </button>
+
+      <Dialog open={confirmation() !== null} title={confirmation()?.title ?? ""} onClose={close}>
+        <p>{confirmation()?.body}</p>
+        <DialogError text={dialogError()} />
+        <div data-actions data-row>
+          <button data-action type="button" onClick={close}>
+            {t("dialog.cancel")}
+          </button>
+          <button
+            data-action
+            data-tone="destructive"
+            type="button"
+            disabled={busy()}
+            onClick={async () => {
+              const current = confirmation();
+              if (current && (await attempt(current.run))) close();
+            }}
+          >
+            {confirmation()?.action}
+          </button>
+        </div>
+      </Dialog>
+
+      <Dialog open={addingPasskey()} title={t("account.addPasskey")} onClose={close}>
+        <form
+          data-stack
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const name = passkeyName().trim();
+            if (await attempt(() => auth.passkey.addPasskey(name ? { name } : {}))) {
+              setPasskeyName("");
+              close();
+            }
+          }}
+        >
+          <p>{t("passkey.hint")}</p>
+          <input
+            data-input
+            maxLength={60}
+            placeholder={t("passkey.name")}
+            aria-label={t("passkey.name")}
+            value={passkeyName()}
+            onInput={(event) => setPasskeyName(event.currentTarget.value)}
+          />
+          <DialogError text={dialogError()} />
+          <div data-actions data-row>
+            <button data-action type="button" onClick={close}>
+              {t("dialog.cancel")}
+            </button>
+            <button data-action data-tone="primary" type="submit" disabled={busy()}>
+              {t("passkey.create")}
+            </button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog open={addingToken()} title={t("tokens.new")} onClose={close}>
+        <Show
+          when={created()}
+          fallback={
+            <form
+              data-stack
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setBusy(true);
+                setDialogError("");
+                try {
+                  const { key } = await fetch("/api/tokens", {
+                    method: "POST",
+                    body: {
+                      name: tokenName(),
+                      resource: resource(),
+                      scopes: props.resources[resource()]!,
+                    },
+                  });
+                  setCreated(key);
+                  setTokenName("");
+                  await router.refresh();
+                } catch {
+                  setDialogError(t("error.generic"));
+                }
+                setBusy(false);
+              }}
+            >
+              <p>{t("tokens.hint")}</p>
+              <input
+                data-input
+                required
+                maxLength={60}
+                placeholder={t("tokens.name")}
+                aria-label={t("tokens.name")}
+                value={tokenName()}
+                onInput={(event) => setTokenName(event.currentTarget.value)}
+              />
+              <select
+                data-input
+                aria-label={t("tokens.resource")}
+                value={resource()}
+                onChange={(event) => setResource(event.currentTarget.value)}
+              >
+                <For each={Object.keys(props.resources)}>
+                  {(item) => <option value={item}>{new URL(item).host}</option>}
+                </For>
+              </select>
+              <DialogError text={dialogError()} />
+              <div data-actions data-row>
+                <button data-action type="button" onClick={close}>
+                  {t("dialog.cancel")}
+                </button>
+                <button data-action data-tone="primary" type="submit" disabled={busy()}>
+                  {t("tokens.create")}
+                </button>
+              </div>
+            </form>
+          }
+        >
+          {(key) => (
+            <div data-stack>
+              <p>{t("tokens.once")}</p>
+              <code data-secret>{key()}</code>
+              <div data-actions data-row>
+                <button
+                  data-action
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(key());
+                    setCopied(true);
+                  }}
+                >
+                  <Show when={copied()} fallback={<Copy size={16} />}>
+                    <Check size={16} />
+                  </Show>
+                  {copied() ? t("tokens.copied") : t("tokens.copy")}
+                </button>
+                <button data-action data-tone="primary" type="button" onClick={close}>
+                  {t("tokens.done")}
+                </button>
+              </div>
+            </div>
+          )}
+        </Show>
+      </Dialog>
     </Page>
+  );
+}
+
+function DialogError(props: { text: string }) {
+  return (
+    <Show when={props.text}>
+      <p data-note data-tone="error" role="alert">
+        {props.text}
+      </p>
+    </Show>
   );
 }

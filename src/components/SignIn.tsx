@@ -2,6 +2,7 @@ import { useShared } from "@void/solid";
 import { KeyRound } from "lucide-solid";
 import { createSignal, For } from "solid-js";
 import { auth } from "../client/auth.ts";
+import { failureKey } from "../client/errors.ts";
 import { translator } from "../i18n.ts";
 import type { Provider } from "../server/providers.ts";
 import type { Shared } from "../types.ts";
@@ -29,7 +30,7 @@ export default function SignIn(props: {
   async function passkey() {
     setError("");
     const { error: failure } = await auth.signIn.passkey();
-    if (failure) return setError(failure.message || t("signIn.failed"));
+    if (failure) return setError(t(failureKey(failure)));
     if (!new URLSearchParams(window.location.search).has("client_id")) window.location.assign("/");
   }
 
