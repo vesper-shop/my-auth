@@ -22,10 +22,9 @@ function localDatabase() {
 
 const encoded = (values: string[]) => JSON.stringify(JSON.stringify(values));
 
-export function signIn(name: string) {
+export function signIn(name: string, userId: string = randomUUID()) {
   const db = localDatabase();
   const now = Date.now();
-  const userId = randomUUID();
   const token = randomBytes(24).toString("base64url");
   db.prepare(
     "insert into user (id, name, email, emailVerified, createdAt, updatedAt) values (?, ?, ?, 1, ?, ?)",

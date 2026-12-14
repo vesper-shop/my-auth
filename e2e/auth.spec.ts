@@ -1,6 +1,7 @@
 import { expect, request as api, test, type Page } from "@playwright/test";
 import { createHash, randomBytes } from "node:crypto";
 import { createRemoteJWKSet, decodeJwt, jwtVerify } from "jose";
+import { OWNER_ID } from "../src/server/resources.ts";
 import { addClient, deleteUser, signIn } from "./local.ts";
 
 const REDIRECT = "http://127.0.0.1:43124/callback";
@@ -124,12 +125,10 @@ test("a first-party app skips consent and an unknown visitor lands on sign-in", 
   deleteUser(account.userId);
 });
 
-test("an AI client registers itself and gets a token bound to one resource", async ({
+test("an AI client gets a token bound to one resource, and personal resources only for the owner", async ({
   browser,
   baseURL,
 }) => {
-  const account = signIn("MCP Person");
-  const page = await browser.newPage({ storageState: account.state });
   const anonymous = await api.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   const discovery = await (await anonymous.get("/.well-known/openid-configuration")).json();
   const registered = await anonymous.post(discovery.registration_endpoint, {
@@ -143,30 +142,33 @@ test("an AI client registers itself and gets a token bound to one resource", asy
   });
   expect(registered.status()).toBe(201);
   const { client_id: clientId } = await registered.json();
-  let code = "";
-  await page.route(`${REDIRECT}**`, (route) => {
-    code = new URL(route.request().url()).searchParams.get("code")!;
-    return route.fulfill({ body: "done" });
-  });
   const resource = "https://blog.kawa.ee";
-  const verifier = randomBytes(32).toString("base64url");
-  const authorize = new URL(discovery.authorization_endpoint);
-  authorize.search = new URLSearchParams({
-    response_type: "code",
-    client_id: clientId,
-    redirect_uri: REDIRECT,
-    scope: "openid profile",
-    state: "e2e",
-    resource,
-    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
-    code_challenge_method: "S256",
-  }).toString();
-  await page.goto(authorize.href, { waitUntil: "networkidle" });
-  await expect(page.getByText("Some AI asks for:")).toBeVisible();
-  await page.getByRole("button", { name: "Allow" }).click();
-  await expect.poll(() => code).not.toBe("");
-  const tokens = await (
-    await anonymous.post(discovery.token_endpoint, {
+
+  async function exchange(account: ReturnType<typeof signIn>) {
+    const page = await browser.newPage({ storageState: account.state });
+    let code = "";
+    await page.route(`${REDIRECT}**`, (route) => {
+      code = new URL(route.request().url()).searchParams.get("code")!;
+      return route.fulfill({ body: "done" });
+    });
+    const verifier = randomBytes(32).toString("base64url");
+    const authorize = new URL(discovery.authorization_endpoint);
+    authorize.search = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      scope: "openid profile",
+      state: "e2e",
+      resource,
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+      code_challenge_method: "S256",
+    }).toString();
+    await page.goto(authorize.href, { waitUntil: "networkidle" });
+    await expect(page.getByText("Some AI asks for:")).toBeVisible();
+    await page.getByRole("button", { name: "Allow" }).click();
+    await expect.poll(() => code).not.toBe("");
+    await page.close();
+    return anonymous.post(discovery.token_endpoint, {
       form: {
         grant_type: "authorization_code",
         code,
@@ -175,29 +177,41 @@ test("an AI client registers itself and gets a token bound to one resource", asy
         code_verifier: verifier,
         resource,
       },
-    })
-  ).json();
+    });
+  }
+
+  const owner = signIn("Owner", OWNER_ID);
+  const granted = await exchange(owner);
   const { payload } = await jwtVerify(
-    tokens.access_token,
+    (await granted.json()).access_token,
     createRemoteJWKSet(new URL(discovery.jwks_uri)),
-    {
-      issuer: discovery.issuer,
-      audience: resource,
-    },
+    { issuer: discovery.issuer, audience: resource },
   );
-  expect(payload.sub).toBe(account.userId);
-  deleteUser(account.userId);
+  expect(payload.sub).toBe(OWNER_ID);
+  deleteUser(OWNER_ID);
+
+  const stranger = signIn("Stranger");
+  const refused = await exchange(stranger);
+  expect(refused.status()).toBe(400);
+  expect(await refused.json()).toMatchObject({ error: "invalid_target" });
+  deleteUser(stranger.userId);
 });
 
-test("a personal token works for its one resource until it is revoked", async ({ browser }) => {
+test("a personal token works for Vesper with the ticked permissions until it is revoked", async ({
+  browser,
+}) => {
   const account = signIn("Token Person");
   const page = await browser.newPage({ storageState: account.state });
   await page.goto("/", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "New token" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("journal");
-  await dialog.getByLabel("App").selectOption("https://noted-this.date/mcp");
-  await dialog.getByRole("button", { name: "Create token" }).click();
+  const create = dialog.getByRole("button", { name: "Create token" });
+  await expect(create).toBeDisabled();
+  await dialog.getByLabel("Read your records").check();
+  await dialog.getByLabel("See your photos").check();
+  await page.screenshot({ path: test.info().outputPath("token-scopes.png") });
+  await create.click();
   const token = await dialog.locator("[data-secret]").innerText();
   expect(token).toMatch(/^mat_/);
   await dialog.getByRole("button", { name: "Done" }).click();
@@ -207,10 +221,21 @@ test("a personal token works for its one resource until it is revoked", async ({
   const granted = await verify("https://noted-this.date/mcp");
   expect(await granted.json()).toEqual({
     sub: account.userId,
-    scope: expect.stringContaining("entries:read"),
+    scope: "entries:read photos:read",
     name: "journal",
   });
   expect((await verify("https://blog.kawa.ee")).status()).toBe(401);
+  await expect(page.getByRole("listitem").filter({ hasText: "journal" })).toContainText(
+    "Read your records · See your photos",
+  );
+  for (const scopes of [[], ["entries:read", "admin"]])
+    expect(
+      (
+        await page.request.post("/api/tokens", {
+          data: { name: "wide", scopes },
+        })
+      ).status(),
+    ).toBe(400);
 
   await page.getByRole("listitem").filter({ hasText: "journal" }).getByRole("button").click();
   await page.getByRole("dialog").getByRole("button", { name: "Revoke" }).click();

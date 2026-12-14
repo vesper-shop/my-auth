@@ -36,12 +36,12 @@ const en = {
   "tokens.title": "Personal tokens",
   "tokens.none": "No tokens yet.",
   "tokens.name": "Name",
-  "tokens.resource": "App",
   "tokens.create": "Create token",
   "tokens.once": "Copy it now; it won't be shown again.",
   "tokens.revoke": "Revoke",
   "tokens.new": "New token",
-  "tokens.hint": "A token works only for the app you pick, with all of its permissions.",
+  "tokens.hint": "Lets a script or service use Vesper with only the permissions you tick.",
+  "tokens.scopes": "Permissions",
   "tokens.copy": "Copy",
   "tokens.copied": "Copied",
   "tokens.done": "Done",
@@ -102,12 +102,12 @@ const zhCN: typeof en = {
   "tokens.title": "个人 token",
   "tokens.none": "还没有 token。",
   "tokens.name": "名称",
-  "tokens.resource": "应用",
   "tokens.create": "创建 token",
   "tokens.once": "现在复制，之后不会再显示。",
   "tokens.revoke": "撤销",
   "tokens.new": "新建 token",
-  "tokens.hint": "token 只对你选的应用有效，带有它的全部权限。",
+  "tokens.hint": "让脚本或服务使用 Vesper，只带你勾选的权限。",
+  "tokens.scopes": "权限",
   "tokens.copy": "复制",
   "tokens.copied": "已复制",
   "tokens.done": "完成",
@@ -153,7 +153,7 @@ export function translator(locale: Locale) {
     });
 }
 
-type Scope = MessageKey extends infer Key
+export type Scope = MessageKey extends infer Key
   ? Key extends `scope.${infer Name}`
     ? Name
     : never

@@ -1,10 +1,12 @@
 import { apiKey } from "@better-auth/api-key";
 import { oauthProvider } from "@better-auth/oauth-provider";
+import { APIError } from "better-auth/api";
 import { passkey } from "@better-auth/passkey";
 import { jwt } from "better-auth/plugins";
 import { defineAuth } from "void/auth";
 import { z } from "zod";
 import { socialProviders } from "#src/server/providers.ts";
+import { mayUse, RESOURCES } from "#src/server/resources.ts";
 
 const secret = z.string().catch("");
 const envSchema = z.object({
@@ -13,25 +15,6 @@ const envSchema = z.object({
   AUTH_GOOGLE_CLIENT_ID: secret,
   AUTH_GOOGLE_CLIENT_SECRET: secret,
 });
-
-export const RESOURCES: Record<string, { name: string; scopes: string[] }> = {
-  "https://noted-this.date/mcp": {
-    name: "Vesper",
-    scopes: [
-      "entries:create",
-      "entries:read",
-      "entries:update",
-      "entries:delete",
-      "photos:create",
-      "photos:read",
-      "tags:read",
-      "tags:update",
-    ],
-  },
-  "https://blog.kawa.ee": { name: "my-blog", scopes: [] },
-  "https://memos.kawa.ee": { name: "my-memos", scopes: [] },
-  "https://agent.yiming1234.cn": { name: "my-agent", scopes: [] },
-};
 
 export const SCOPES = [
   "openid",
@@ -75,6 +58,17 @@ export default defineAuth(({ defaults, env, request }) => {
         allowUnauthenticatedClientRegistration: true,
         enforcePerClientResources: false,
         allowInsecureRedirectUri: (url) => LOOPBACK.includes(url.hostname),
+        customAccessTokenClaims: ({ user, resources }) => {
+          const refused = (resources || []).filter(
+            (resource) => !user || !mayUse(resource, user.id),
+          );
+          if (refused.length)
+            throw new APIError("BAD_REQUEST", {
+              error: "invalid_target",
+              error_description: `${refused.join(", ")} is personal to its owner.`,
+            });
+          return {};
+        },
       }),
       apiKey({ defaultPrefix: "mat_", rateLimit: { enabled: false } }),
     ],

@@ -1,8 +1,8 @@
 import { defineHandler, defineHead, type InferProps } from "void";
 import { db, sql } from "void/db";
-import { RESOURCES } from "../auth.ts";
+import { VESPER, VESPER_SCOPES } from "#src/server/resources.ts";
 import { env } from "void/env";
-import { translator } from "#src/i18n.ts";
+import { isScope, translator } from "#src/i18n.ts";
 import { enabledProviders } from "#src/server/providers.ts";
 
 export type Props = InferProps<typeof loader>;
@@ -32,14 +32,11 @@ export const loader = defineHandler(async (c) => {
           id: token.id,
           name: token.name || "",
           start: token.start || "",
-          apps: Object.keys(JSON.parse(token.permissions) as Record<string, string[]>).map(
-            (resource) => (resource in RESOURCES ? RESOURCES[resource]!.name : resource),
-          ),
+          scopes: (
+            (JSON.parse(token.permissions) as Record<string, string[]>)[VESPER] || []
+          ).filter(isScope),
         })),
-        resources: Object.entries(RESOURCES).map(([id, resource]) => ({
-          id,
-          name: resource.name,
-        })),
+        scopes: [...VESPER_SCOPES],
       },
       client: null,
       linking: null,

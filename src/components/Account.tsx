@@ -5,13 +5,14 @@ import { fetch } from "void/client";
 import { auth } from "../client/auth.ts";
 import { failureKey } from "../client/errors.ts";
 import { toast } from "../client/toast.ts";
-import { translator } from "../i18n.ts";
+import { translator, type Scope } from "../i18n.ts";
 import type { Provider } from "../server/providers.ts";
+import type { VesperScope } from "../server/resources.ts";
 import type { Shared } from "../types.ts";
 import BrandIcon, { BRANDS } from "./BrandIcon.tsx";
 import Button from "./Button.tsx";
 import Dialog from "./Dialog.tsx";
-import { Input, Select } from "./Field.tsx";
+import { Checks, Input } from "./Field.tsx";
 import { List, Row, Section } from "./List.tsx";
 import Page from "./Page.tsx";
 
@@ -29,8 +30,8 @@ export default function Account(props: {
   providers: Provider[];
   passkeys: { id: string; name: string | null }[];
   accounts: { id: string; providerId: string }[];
-  tokens: { id: string; name: string; start: string; apps: string[] }[];
-  resources: { id: string; name: string }[];
+  tokens: { id: string; name: string; start: string; scopes: Scope[] }[];
+  scopes: VesperScope[];
 }) {
   const shared = useShared<Shared>();
   const router = useRouter();
@@ -42,7 +43,7 @@ export default function Account(props: {
   const [passkeyName, setPasskeyName] = createSignal("");
   const [addingToken, setAddingToken] = createSignal(false);
   const [tokenName, setTokenName] = createSignal("");
-  const [resource, setResource] = createSignal(props.resources[0]!.id);
+  const [scopes, setScopes] = createSignal<VesperScope[]>([]);
   const [created, setCreated] = createSignal("");
   const [copied, setCopied] = createSignal(false);
 
@@ -76,10 +77,11 @@ export default function Account(props: {
     try {
       const { key } = await fetch("/api/tokens", {
         method: "POST",
-        body: { name: tokenName(), resource: resource() },
+        body: { name: tokenName(), scopes: scopes() },
       });
       setCreated(key);
       setTokenName("");
+      setScopes([]);
       await router.refresh();
     } catch {
       toast("error", t("error.generic"));
@@ -129,7 +131,9 @@ export default function Account(props: {
             <Row
               icon={<KeySquare size={15} />}
               title={token.name}
-              detail={`${token.start}… · ${token.apps.join(", ")}`}
+              detail={[`${token.start}…`, ...token.scopes.map((scope) => t(`scope.${scope}`))].join(
+                " · ",
+              )}
             >
               <Button
                 tone="link"
@@ -261,15 +265,23 @@ export default function Account(props: {
             >
               <p>{t("tokens.hint")}</p>
               <Input label={t("tokens.name")} required value={tokenName()} onInput={setTokenName} />
-              <Select
-                label={t("tokens.resource")}
-                value={resource()}
-                options={props.resources.map((item) => ({ value: item.id, label: item.name }))}
-                onChange={setResource}
+              <Checks
+                label={t("tokens.scopes")}
+                value={scopes()}
+                options={props.scopes.map((scope) => ({
+                  value: scope,
+                  label: t(`scope.${scope}`),
+                }))}
+                onChange={setScopes}
               />
               <div data-actions data-row>
                 <Button onClick={close}>{t("dialog.cancel")}</Button>
-                <Button tone="primary" type="submit" loading={busy()}>
+                <Button
+                  tone="primary"
+                  type="submit"
+                  loading={busy()}
+                  disabled={scopes().length === 0}
+                >
                   {t("tokens.create")}
                 </Button>
               </div>

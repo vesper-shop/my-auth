@@ -367,6 +367,28 @@ button[data-loading]:disabled {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  [data-toast] {
+    animation: none;
+  }
+}
+
+[data-action] > [data-spin],
+[data-link] > [data-spin] {
+  animation: spin 700ms linear infinite;
+}
+
+button[data-loading]:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 [data-select] {
   position: relative;
   display: grid;
@@ -391,4 +413,30 @@ button[data-loading]:disabled {
   [data-link] > [data-spin] {
     animation-duration: 2s;
   }
+}
+
+[data-checks] {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+[data-checks] > legend {
+  margin-bottom: 0.25rem;
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+[data-checks] > label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+[data-checks] input {
+  margin: 0;
+  accent-color: var(--primary);
 }

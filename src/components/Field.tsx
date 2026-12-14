@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-solid";
 import { For } from "solid-js";
 
 export function Input(props: {
@@ -20,25 +19,33 @@ export function Input(props: {
   );
 }
 
-export function Select(props: {
+export function Checks<T extends string>(props: {
   label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
+  value: T[];
+  options: { value: T; label: string }[];
+  onChange: (value: T[]) => void;
 }) {
   return (
-    <span data-select>
-      <select
-        data-input
-        aria-label={props.label}
-        value={props.value}
-        onChange={(event) => props.onChange(event.currentTarget.value)}
-      >
-        <For each={props.options}>
-          {(option) => <option value={option.value}>{option.label}</option>}
-        </For>
-      </select>
-      <ChevronDown size={16} aria-hidden="true" />
-    </span>
+    <fieldset data-checks>
+      <legend>{props.label}</legend>
+      <For each={props.options}>
+        {(option) => (
+          <label>
+            <input
+              type="checkbox"
+              checked={props.value.includes(option.value)}
+              onChange={(event) =>
+                props.onChange(
+                  event.currentTarget.checked
+                    ? [...props.value, option.value]
+                    : props.value.filter((value) => value !== option.value),
+                )
+              }
+            />
+            {option.label}
+          </label>
+        )}
+      </For>
+    </fieldset>
   );
 }
