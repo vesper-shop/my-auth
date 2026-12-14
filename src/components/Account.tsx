@@ -68,7 +68,11 @@ export default function Account(props: {
               <li>
                 <KeySquare size={15} />
                 <span>
-                  {token.name} · {token.start}… · {token.resources.join(", ")}
+                  {token.name}
+                  <small>
+                    {token.start}… ·{" "}
+                    {token.resources.map((resource) => new URL(resource).host).join(", ")}
+                  </small>
                 </span>
                 <button
                   data-link
