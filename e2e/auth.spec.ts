@@ -227,9 +227,9 @@ test("a personal token works for Vesper with the ticked permissions until it is 
     name: "journal",
   });
   expect((await verify("https://blog.kawa.ee")).status()).toBe(401);
-  await expect(page.getByRole("listitem").filter({ hasText: "journal" })).toContainText(
-    "Read your records · See your photos",
-  );
+  const row = page.getByRole("listitem").filter({ hasText: "journal" });
+  for (const scope of ["Read your records", "See your photos"])
+    await expect(row.getByText(scope)).toBeVisible();
   for (const scopes of [[], ["entries:read", "admin"]])
     expect(
       (
@@ -240,7 +240,7 @@ test("a personal token works for Vesper with the ticked permissions until it is 
     ).toBe(400);
 
   await page.getByRole("listitem").filter({ hasText: "journal" }).getByRole("button").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Revoke" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Revoke" }).click();
   await expect(page.getByText("No tokens yet.")).toBeVisible();
   expect((await verify("https://noted-this.date/mcp")).status()).toBe(401);
   deleteUser(account.userId);

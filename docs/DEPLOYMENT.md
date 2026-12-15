@@ -1,7 +1,10 @@
 # Deployment
 
-The Worker `my-auth` serves `auth.yiming1234.cn` and deploys from `main` through Workers Builds. `void deploy`
-applies `db/migrations`. Passkeys are bound to the host, so the domain must not change.
+The Worker `my-auth` serves `auth.yiming1234.cn` and deploys every push to `main` through Workers Builds. Its build
+command is `pnpm check && pnpm exec playwright install chromium && pnpm e2e && pnpm build`, so a failing check or test
+stops the deploy; its deploy command is `void deploy`, which applies `db/migrations`. Both live in the Cloudflare build
+trigger, not in this repository, and there is no GitHub Actions CI. Passkeys are bound to the host, so the domain must
+not change.
 
 ## Secrets
 

@@ -1,6 +1,6 @@
 import { useShared } from "@void/solid";
 import { KeyRound } from "lucide-solid";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { toast } from "somoto";
 import { createAction } from "../client/action.ts";
 import { auth } from "../client/auth.ts";
@@ -10,8 +10,8 @@ import type { Provider } from "../server/providers.ts";
 import type { Shared } from "../types.ts";
 import BrandIcon, { BRANDS } from "./BrandIcon.tsx";
 import Page from "./Page.tsx";
-import Spinner from "./Spinner.tsx";
 import { Button } from "./ui/button.tsx";
+import { Spinner } from "./ui/spinner.tsx";
 
 export default function SignIn(props: {
   providers: Provider[];
@@ -19,6 +19,7 @@ export default function SignIn(props: {
   linking: Provider | null;
 }) {
   const t = translator(useShared<Shared>().locale);
+  const providers = () => props.providers.filter((provider) => provider !== props.linking);
 
   const passkey = createAction(async () => {
     const { error: failure } = await auth.signIn.passkey();
@@ -35,30 +36,40 @@ export default function SignIn(props: {
           : t("signIn.lede")
       }
     >
-      <div class="grid gap-3">
-        <For each={props.providers.filter((provider) => provider !== props.linking)}>
-          {(provider) => {
-            const social = createAction(async () => {
-              const { error: failure } = await auth.signIn.social({
-                provider,
-                callbackURL: "/",
-                errorCallbackURL: `/?attempt=${provider}`,
+      <Show when={providers().length}>
+        <div class="grid gap-3">
+          <For each={providers()}>
+            {(provider) => {
+              const social = createAction(async () => {
+                const { error: failure } = await auth.signIn.social({
+                  provider,
+                  callbackURL: "/",
+                  errorCallbackURL: `/?attempt=${provider}`,
+                });
+                if (failure) toast.error(t("signIn.failed"));
               });
-              if (failure) toast.error(t("signIn.failed"));
-            });
-            return (
-              <Button variant="outline" disabled={social.pending()} onClick={social.run}>
-                <Spinner when={social.pending()} icon={<BrandIcon brand={provider} />} />
-                {t("signIn.with", { provider: BRANDS[provider].title })}
-              </Button>
-            );
-          }}
-        </For>
-        <Button disabled={passkey.pending()} onClick={passkey.run}>
-          <Spinner when={passkey.pending()} icon={<KeyRound />} />
-          {t("signIn.passkey")}
-        </Button>
-      </div>
+              return (
+                <Button
+                  variant="outline"
+                  class="w-full"
+                  disabled={social.pending()}
+                  onClick={social.run}
+                >
+                  {social.pending() ? <Spinner /> : <BrandIcon brand={provider} />}
+                  {t("signIn.with", { provider: BRANDS[provider].title })}
+                </Button>
+              );
+            }}
+          </For>
+        </div>
+        <div class="after:border-border relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t">
+          <span class="bg-card text-muted-foreground relative z-10 px-2">{t("signIn.or")}</span>
+        </div>
+      </Show>
+      <Button class="w-full" disabled={passkey.pending()} onClick={passkey.run}>
+        {passkey.pending() ? <Spinner /> : <KeyRound />}
+        {t("signIn.passkey")}
+      </Button>
     </Page>
   );
 }

@@ -1,15 +1,17 @@
 import type { ComponentProps, ValidComponent } from "solid-js";
 import { Show, mergeProps, splitProps } from "solid-js";
-import { Dialog as DialogPrimitive } from "@kobalte/core/dialog";
+// Named parts, not the `Dialog` object: Kobalte 0.13 builds `Dialog` and `AlertDialog` by
+// `Object.assign` on one shared root, so `Dialog.Content` can turn into the alert-dialog one.
+import * as DialogPrimitive from "@kobalte/core/dialog";
 
 import { cx } from "#src/lib/cva.ts";
 
 export const DialogPortal = DialogPrimitive.Portal;
 
-export type DialogProps = ComponentProps<typeof DialogPrimitive>;
+export type DialogProps = ComponentProps<typeof DialogPrimitive.Root>;
 
 export const Dialog = (props: DialogProps) => {
-  return <DialogPrimitive data-slot="dialog" {...props} />;
+  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
 };
 
 export type DialogTriggerProps<T extends ValidComponent = "button"> = ComponentProps<
