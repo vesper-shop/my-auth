@@ -208,8 +208,10 @@ test("a personal token works for Vesper with the ticked permissions until it is 
   await dialog.getByLabel("Name").fill("journal");
   const create = dialog.getByRole("button", { name: "Create token" });
   await expect(create).toBeDisabled();
-  await dialog.getByLabel("Read your records").check();
-  await dialog.getByLabel("See your photos").check();
+  for (const scope of ["Read your records", "See your photos"]) {
+    await dialog.getByText(scope).click();
+    await expect(dialog.getByRole("checkbox", { name: scope })).toBeChecked();
+  }
   await page.screenshot({ path: test.info().outputPath("token-scopes.png") });
   await create.click();
   const token = await dialog.locator("[data-secret]").innerText();

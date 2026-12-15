@@ -1,9 +1,10 @@
+import tailwindcss from "@tailwindcss/vite";
 import { voidSolid } from "@void/solid/plugin";
 import { voidPlugin } from "void";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  plugins: [voidPlugin(), voidSolid()],
+  plugins: [voidPlugin(), voidSolid(), tailwindcss()],
   server: { port: 5174, strictPort: true },
   environments: {
     client: { dev: { warmup: ["pages/**/*.tsx"] } },

@@ -1,15 +1,17 @@
 import { useShared } from "@void/solid";
 import { KeyRound } from "lucide-solid";
 import { For } from "solid-js";
+import { toast } from "somoto";
+import { createAction } from "../client/action.ts";
 import { auth } from "../client/auth.ts";
 import { failureKey } from "../client/errors.ts";
-import { toast } from "../client/toast.ts";
 import { translator } from "../i18n.ts";
 import type { Provider } from "../server/providers.ts";
 import type { Shared } from "../types.ts";
 import BrandIcon, { BRANDS } from "./BrandIcon.tsx";
-import Button from "./Button.tsx";
 import Page from "./Page.tsx";
+import Spinner from "./Spinner.tsx";
+import { Button } from "./ui/button.tsx";
 
 export default function SignIn(props: {
   providers: Provider[];
@@ -18,20 +20,11 @@ export default function SignIn(props: {
 }) {
   const t = translator(useShared<Shared>().locale);
 
-  async function social(provider: Provider) {
-    const { error: failure } = await auth.signIn.social({
-      provider,
-      callbackURL: "/",
-      errorCallbackURL: `/?attempt=${provider}`,
-    });
-    if (failure) toast("error", t("signIn.failed"));
-  }
-
-  async function passkey() {
+  const passkey = createAction(async () => {
     const { error: failure } = await auth.signIn.passkey();
-    if (failure) return toast("error", t(failureKey(failure)));
+    if (failure) return toast.error(t(failureKey(failure)));
     if (!new URLSearchParams(window.location.search).has("client_id")) window.location.assign("/");
-  }
+  });
 
   return (
     <Page
@@ -42,15 +35,27 @@ export default function SignIn(props: {
           : t("signIn.lede")
       }
     >
-      <div data-actions>
+      <div class="grid gap-3">
         <For each={props.providers.filter((provider) => provider !== props.linking)}>
-          {(provider) => (
-            <Button action={() => social(provider)} icon={<BrandIcon brand={provider} />}>
-              {t("signIn.with", { provider: BRANDS[provider].title })}
-            </Button>
-          )}
+          {(provider) => {
+            const social = createAction(async () => {
+              const { error: failure } = await auth.signIn.social({
+                provider,
+                callbackURL: "/",
+                errorCallbackURL: `/?attempt=${provider}`,
+              });
+              if (failure) toast.error(t("signIn.failed"));
+            });
+            return (
+              <Button variant="outline" disabled={social.pending()} onClick={social.run}>
+                <Spinner when={social.pending()} icon={<BrandIcon brand={provider} />} />
+                {t("signIn.with", { provider: BRANDS[provider].title })}
+              </Button>
+            );
+          }}
         </For>
-        <Button tone="primary" action={passkey} icon={<KeyRound size={16} />}>
+        <Button disabled={passkey.pending()} onClick={passkey.run}>
+          <Spinner when={passkey.pending()} icon={<KeyRound />} />
           {t("signIn.passkey")}
         </Button>
       </div>
