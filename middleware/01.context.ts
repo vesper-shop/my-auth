@@ -8,7 +8,12 @@ export default defineMiddleware(async (c, next) => {
   const shared: Shared = {
     locale: negotiate(c.req.header("accept-language") || null),
     user: session
-      ? { id: session.user.id, name: session.user.name, email: session.user.email }
+      ? {
+          id: session.user.id,
+          name: session.user.name,
+          email: session.user.email,
+          image: session.user.image ?? null,
+        }
       : null,
   };
   c.set("shared", shared);

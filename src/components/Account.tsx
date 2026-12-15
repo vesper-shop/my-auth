@@ -22,7 +22,7 @@ import {
   AlertDialogPortal,
   AlertDialogTitle,
 } from "./ui/alert-dialog.tsx";
-import { Avatar, AvatarFallback } from "./ui/avatar.tsx";
+import { Avatar, AvatarImage } from "./ui/avatar.tsx";
 import { Badge } from "./ui/badge.tsx";
 import { Button } from "./ui/button.tsx";
 import {
@@ -143,13 +143,6 @@ export default function Account(props: {
   }
 
   const onOpenChange = (next: boolean) => next || setOpen(null);
-  const initials = () =>
-    user.name
-      .split(/\s+/)
-      .map((part) => part[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
 
   return (
     <div class="min-h-svh">
@@ -165,9 +158,13 @@ export default function Account(props: {
 
       <main class="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-10">
         <div class="flex items-center gap-4">
-          <Avatar class="size-12">
-            <AvatarFallback class="font-medium">{initials()}</AvatarFallback>
-          </Avatar>
+          <Show when={user.image}>
+            {(src) => (
+              <Avatar class="size-12">
+                <AvatarImage src={src()} alt="" />
+              </Avatar>
+            )}
+          </Show>
           <div class="min-w-0">
             <h1 class="truncate text-2xl font-semibold tracking-tight">{user.name}</h1>
             <p class="text-muted-foreground truncate text-sm">{user.email}</p>
@@ -226,9 +223,11 @@ export default function Account(props: {
               detail={
                 <>
                   <span class="text-muted-foreground font-mono text-xs">{token.start}…</span>
-                  <For each={token.scopes}>
-                    {(scope) => <Badge variant="secondary">{t(`scope.${scope}`)}</Badge>}
-                  </For>
+                  <div class="flex flex-wrap gap-1.5">
+                    <For each={token.scopes}>
+                      {(scope) => <Badge variant="secondary">{t(`scope.${scope}`)}</Badge>}
+                    </For>
+                  </div>
                 </>
               }
             >
@@ -504,7 +503,7 @@ function Row(props: {
       <div class="grid min-w-0 flex-1 gap-1.5">
         <p class="truncate text-sm leading-none font-medium">{props.title}</p>
         <Show when={detail()}>
-          <div class="flex flex-wrap items-center gap-1.5">{detail()}</div>
+          <div class="grid gap-2">{detail()}</div>
         </Show>
       </div>
       <div class="flex shrink-0 items-center gap-2">{props.children}</div>
