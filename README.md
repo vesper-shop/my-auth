@@ -9,7 +9,9 @@ for services that call Vesper unattended, with the scopes you tick. It holds ide
 ```bash
 pnpm install
 pnpm dev   # http://localhost:5174/
+pnpm test
 pnpm e2e
+pnpm perf  # Lighthouse budgets on the live site; needs the global lhci (npm:@lhci/cli)
 ```
 
 Docs: [Deployment](docs/DEPLOYMENT.md).
