@@ -17,6 +17,7 @@ export default function SignIn(props: {
   providers: Provider[];
   client: string | null;
   linking: Provider | null;
+  next: string;
 }) {
   const t = translator(useShared<Shared>().locale);
   const providers = () => props.providers.filter((provider) => provider !== props.linking);
@@ -24,7 +25,8 @@ export default function SignIn(props: {
   const passkey = createAction(async () => {
     const { error: failure } = await auth.signIn.passkey();
     if (failure) return toast.error(t(failureKey(failure)));
-    if (!new URLSearchParams(window.location.search).has("client_id")) window.location.assign("/");
+    if (!new URLSearchParams(window.location.search).has("client_id"))
+      window.location.assign(props.next);
   });
 
   return (
@@ -37,13 +39,13 @@ export default function SignIn(props: {
       }
     >
       <Show when={providers().length}>
-        <div class="grid gap-3">
+        <div class="grid auto-cols-fr grid-flow-col gap-2">
           <For each={providers()}>
             {(provider) => {
               const social = createAction(async () => {
                 const { error: failure } = await auth.signIn.social({
                   provider,
-                  callbackURL: "/",
+                  callbackURL: props.next,
                   errorCallbackURL: `/?attempt=${provider}`,
                 });
                 if (failure) toast.error(t("signIn.failed"));
@@ -51,22 +53,22 @@ export default function SignIn(props: {
               return (
                 <Button
                   variant="outline"
-                  class="w-full"
+                  aria-label={t("signIn.with", { provider: BRANDS[provider].title })}
                   disabled={social.pending()}
                   onClick={social.run}
                 >
                   {social.pending() ? <Spinner /> : <BrandIcon brand={provider} />}
-                  {t("signIn.with", { provider: BRANDS[provider].title })}
+                  {BRANDS[provider].title}
                 </Button>
               );
             }}
           </For>
         </div>
-        <div class="after:border-border relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t">
-          <span class="bg-card text-muted-foreground relative z-10 px-2">{t("signIn.or")}</span>
+        <div class="text-muted-foreground flex items-center gap-4 before:flex-1 before:border-t after:flex-1 after:border-t">
+          {t("signIn.or")}
         </div>
       </Show>
-      <Button class="w-full" disabled={passkey.pending()} onClick={passkey.run}>
+      <Button variant="primary" disabled={passkey.pending()} onClick={passkey.run}>
         {passkey.pending() ? <Spinner /> : <KeyRound />}
         {t("signIn.passkey")}
       </Button>

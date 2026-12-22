@@ -1,109 +1,95 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 @import "@fontsource-variable/geist";
 
-/* Tokens follow shadcn-solid's app.css; dark mode follows the system instead of a toggle. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
-
-@theme inline {
+@theme {
   --font-sans:
     "Geist Variable", ui-sans-serif, system-ui, "PingFang SC", "Noto Sans SC", sans-serif;
   --font-mono: ui-monospace, "SF Mono", monospace;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-selection: var(--selection);
-  --color-selection-foreground: var(--selection-foreground);
-}
 
-:root {
-  color-scheme: light dark;
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --selection: oklch(0.145 0 0);
-  --selection-foreground: oklch(1 0 0);
-}
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: calc(18 / 13);
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: calc(24 / 17);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.269 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.371 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --selection: oklch(0.922 0 0);
-    --selection-foreground: oklch(0.205 0 0);
+  --color-page: light-dark(#fafafa, #121212);
+  --color-muted: light-dark(#f7f7f7, #1a1a1a);
+  --color-surface: light-dark(#ffffff, #212121);
+  --color-field: light-dark(#ffffff, #262626);
+  --color-hover: light-dark(rgb(0 0 0 / 4%), rgb(255 255 255 / 5%));
+  --color-foreground: light-dark(#212121, #ffffff);
+  --color-muted-foreground: light-dark(#666666, #a8a8a8);
+  --color-primary: light-dark(#262626, #ffffff);
+  --color-primary-foreground: light-dark(#ffffff, #121212);
+  --color-danger: #dc2626;
+  --color-line: light-dark(rgb(0 0 0 / 11%), rgb(255 255 255 / 11%));
+  --color-ring: light-dark(rgb(0 0 0 / 15%), rgb(255 255 255 / 20%));
+
+  --shadow-card: 0 5px 15px rgb(0 0 0 / 8%), 0 15px 35px -5px rgb(0 0 0 / 20%);
+  --shadow-panel: 0 0 2px rgb(0 0 0 / 8%), 0 1px 2px rgb(0 0 0 / 6%);
+  --shadow-outline: 0 2px 3px -1px rgb(0 0 0 / 8%), 0 1px 0 rgb(0 0 0 / 2%);
+  --shadow-solid:
+    inset 0 1px 1px rgb(255 255 255 / 7%), 0 2px 3px rgb(0 0 0 / 20%), 0 1px 1px rgb(0 0 0 / 24%);
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-fade-out: fade-out 100ms ease-in forwards;
+  --animate-pop-in: pop-in 150ms ease-out;
+  --animate-pop-out: pop-out 100ms ease-in forwards;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+
+  @keyframes pop-out {
+    to {
+      opacity: 0;
+      scale: 0.97;
+    }
   }
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  :root {
+    color-scheme: light dark;
+  }
+
+  *,
+  ::before,
+  ::after {
+    @apply border-line;
   }
 
   ::selection {
-    @apply bg-selection text-selection-foreground;
+    @apply bg-primary text-primary-foreground;
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-page text-foreground font-sans text-sm antialiased;
     font-synthesis-weight: none;
-    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    @apply ring-ring ring-4 outline-none;
   }
 
   /* Kobalte hides a classic scrollbar while a dialog is open and pads the page by its width,
      so the page stays put; move dialogs back by half of it to stay centred over the page. */
-  [data-slot="dialog-content"],
-  [data-slot="alert-dialog-content"] {
+  [role="dialog"],
+  [role="alertdialog"] {
     margin-left: calc(var(--scrollbar-width, 0px) / -2);
   }
 }

@@ -8,7 +8,12 @@ export default function IndexPage(props: Props) {
     <Show
       when={props.account}
       fallback={
-        <SignIn providers={props.providers} client={props.client} linking={props.linking} />
+        <SignIn
+          providers={props.providers}
+          client={props.client}
+          linking={props.linking}
+          next="/"
+        />
       }
     >
       {(account) => <Account providers={props.providers} {...account()} />}

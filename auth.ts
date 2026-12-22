@@ -5,6 +5,7 @@ import { passkey } from "@better-auth/passkey";
 import { jwt } from "better-auth/plugins";
 import { defineAuth } from "void/auth";
 import { z } from "zod";
+import { agentRegistration } from "#src/server/agents.ts";
 import { socialProviders } from "#src/server/providers.ts";
 import { mayUse, RESOURCES } from "#src/server/resources.ts";
 
@@ -70,6 +71,7 @@ export default defineAuth(({ defaults, env, request }) => {
           return {};
         },
       }),
+      agentRegistration(),
       apiKey({ defaultPrefix: "mat_", rateLimit: { enabled: false } }),
     ],
   };

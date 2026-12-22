@@ -1,59 +1,42 @@
 import { useShared } from "@void/solid";
-import { children, Show, type JSX } from "solid-js";
+import { Show, type JSX } from "solid-js";
 import { translator } from "../i18n.ts";
 import type { Shared } from "../types.ts";
-import { Avatar, AvatarImage } from "./ui/avatar.tsx";
-import { Toaster } from "./ui/sonner.tsx";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "./ui/card.tsx";
+import { Avatar } from "./ui/avatar.tsx";
+import { Toaster } from "./ui/toaster.tsx";
 
-/** The site's mark and name, as a link home. */
-export function Brand() {
-  const t = translator(useShared<Shared>().locale);
-  return (
-    <a href="/" class="flex items-center gap-2 font-medium">
-      <Avatar class="size-6 rounded-md">
-        <AvatarImage src="/avatar.png" alt="" />
-      </Avatar>
-      {t("brand")}
-    </a>
-  );
-}
-
-/** A single centred card, for signing in and answering consent requests. */
 export default function Page(props: {
   title: string;
-  lede?: JSX.Element;
-  children: JSX.Element;
-  footer?: JSX.Element;
+  lede: JSX.Element | null;
+  children: JSX.Element | null;
 }) {
-  const footer = children(() => props.footer);
+  const shared = useShared<Shared>();
+  const t = translator(shared.locale);
   return (
-    <main class="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-      <div class="flex w-full max-w-sm flex-col items-center gap-6">
-        <Brand />
-        <Card class="w-full">
-          <CardHeader class="text-center">
-            <CardTitle class="text-xl">
-              <h1 class="text-balance">{props.title}</h1>
-            </CardTitle>
-            <Show when={props.lede}>
-              <CardDescription class="break-words text-pretty">{props.lede}</CardDescription>
+    <main class="flex min-h-svh items-center justify-center p-5">
+      <div class="bg-muted shadow-card w-full max-w-100 rounded-xl border">
+        <div class="bg-surface shadow-panel -m-px grid gap-8 rounded-xl border px-6 py-8 sm:px-10">
+          <header class="grid justify-items-center gap-1 text-center">
+            <Show
+              when={shared.user}
+              fallback={<Avatar src="/avatar.png" name={t("brand")} class="mb-4 size-12" />}
+            >
+              {(user) => <Avatar src={user().image} name={user().name} class="mb-4 size-12" />}
             </Show>
-          </CardHeader>
-          <CardContent class="grid gap-6">{props.children}</CardContent>
-          <Show when={footer()}>
-            <CardFooter class="grid grid-cols-2 gap-3">{footer()}</CardFooter>
-          </Show>
-        </Card>
+            <h1 class="text-lg font-bold text-balance">{props.title}</h1>
+            <Show when={props.lede}>
+              <p class="text-muted-foreground break-words text-pretty">{props.lede}</p>
+            </Show>
+          </header>
+          {props.children}
+        </div>
+        <footer class="text-muted-foreground truncate px-6 py-4 text-center font-medium">
+          <a href="/" class="hover:text-foreground rounded-sm transition-colors">
+            {shared.user ? shared.user.email : t("brand")}
+          </a>
+        </footer>
       </div>
-      <Toaster position="bottom-right" />
+      <Toaster />
     </main>
   );
 }

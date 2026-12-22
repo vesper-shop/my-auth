@@ -21,6 +21,9 @@ request with `resource=<one of them>` returns a JWT whose `aud` is that resource
 against `/api/auth/jwks`. Other clients, such as MCP hosts, register themselves at the registration endpoint without
 credentials and always see the consent page; plain-http redirects are accepted only on loopback hosts.
 
+Agents without a browser register for Vesper with [Auth.md](https://workos.com/auth-md) (`src/server/agents.ts`). They follow
+Vesper's `apps/web/public/auth.md`; change both together.
+
 Personal tokens are better-auth API keys with the prefix `mat_`, for services that call Vesper with no one present
 (my-memos, my-moment, my-agent). They are made on the account page with at least one Vesper scope ticked (`permissions` maps
 Vesper's resource to them). Vesper checks one with `POST /api/tokens/verify` (`{ token, resource }`), which answers

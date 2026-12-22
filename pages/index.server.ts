@@ -12,7 +12,7 @@ export const loader = defineHandler(async (c) => {
   const providers = enabledProviders(env);
   const { user } = c.get("shared");
   if (user) {
-    const [passkeys, accounts, tokens] = await Promise.all([
+    const [passkeys, accounts, tokens, agents] = await Promise.all([
       db.all<{ id: string; name: string | null }>(
         sql`SELECT id, name FROM passkey WHERE userId = ${user.id} ORDER BY createdAt`,
       ),
@@ -21,6 +21,10 @@ export const loader = defineHandler(async (c) => {
       ),
       db.all<{ id: string; name: string | null; start: string | null; permissions: string }>(
         sql`SELECT id, name, start, permissions FROM apikey WHERE referenceId = ${user.id} ORDER BY createdAt`,
+      ),
+      db.all<{ id: string; createdAt: number }>(
+        sql`SELECT id, createdAt FROM agentRegistration
+          WHERE userId = ${user.id} AND expiresAt > ${Date.now()} ORDER BY createdAt`,
       ),
     ]);
     return {
@@ -37,6 +41,7 @@ export const loader = defineHandler(async (c) => {
           ).filter(isScope),
         })),
         scopes: [...VESPER_SCOPES],
+        agents,
       },
       client: null,
       linking: null,

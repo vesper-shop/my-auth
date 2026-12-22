@@ -15,6 +15,13 @@
       "when": 1797262495956,
       "tag": "20261214153455_broken_lionheart",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797956493297,
+      "tag": "20261222162133_amusing_smiling_tiger",
+      "breakpoints": true
     }
   ]
 }

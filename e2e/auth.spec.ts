@@ -118,8 +118,8 @@ test("a first-party app skips consent and an unknown visitor lands on sign-in", 
   await expect(page.getByRole("heading", { name: "Continue to Vesper" })).toBeVisible();
   const account = signIn("Returning Person");
   const returning = await api.newContext({ baseURL, storageState: account.state });
-  const answer: { url: string } = await (await returning.get(authorize.href)).json();
-  const location = new URL(answer.url);
+  const answer = await returning.get(authorize.href, { maxRedirects: 0 });
+  const location = new URL(String(answer.headers().location));
   expect(location.origin + location.pathname).toBe(REDIRECT);
   expect(location.searchParams.get("code")).toBeTruthy();
   deleteUser(account.userId);
@@ -243,5 +243,61 @@ test("a personal token works for Vesper with the ticked permissions until it is 
   await page.getByRole("alertdialog").getByRole("button", { name: "Revoke" }).click();
   await expect(page.getByText("No tokens yet.")).toBeVisible();
   expect((await verify("https://noted-this.date/mcp")).status()).toBe(401);
+  deleteUser(account.userId);
+});
+
+test("an agent registers with an email and gets a Vesper token once its user types the code", async ({
+  browser,
+  baseURL,
+}) => {
+  const account = signIn("Agent Person");
+  const agent = await api.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+  const discovery = await (
+    await agent.get("/api/auth/.well-known/oauth-authorization-server")
+  ).json();
+  const registration = await (
+    await agent.post(discovery.agent_auth.identity_endpoint, {
+      data: { type: "service_auth", login_hint: `${account.userId}@example.test` },
+    })
+  ).json();
+  const poll = () =>
+    agent.post(discovery.token_endpoint, {
+      form: {
+        grant_type: "urn:workos:agent-auth:grant-type:claim",
+        claim_token: registration.claim_token,
+      },
+    });
+  expect(await (await poll()).json()).toMatchObject({ error: "authorization_pending" });
+
+  const visitor = await browser.newPage({ storageState: { cookies: [], origins: [] } });
+  await visitor.goto(registration.claim.verification_uri);
+  await expect(visitor.getByRole("heading", { name: "Continue to Vesper" })).toBeVisible();
+
+  const page = await browser.newPage({ storageState: account.state });
+  await page.goto(registration.claim.verification_uri, { waitUntil: "networkidle" });
+  await page.screenshot({ path: test.info().outputPath("claim.png"), fullPage: true });
+  const code = page.getByLabel("The 6-digit code your agent shows");
+  await code.fill(registration.claim.user_code === "000000" ? "111111" : "000000");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("That code is wrong.")).toBeVisible();
+  await code.fill(registration.claim.user_code);
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected. Go back to your agent.")).toBeVisible();
+
+  const tokens = await (await poll()).json();
+  const { payload } = await jwtVerify(
+    tokens.access_token,
+    createRemoteJWKSet(new URL(discovery.jwks_uri)),
+    { issuer: discovery.issuer, audience: "https://noted-this.date/mcp" },
+  );
+  expect(payload.sub).toBe(account.userId);
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  const row = page.getByRole("listitem").filter({ hasText: "Connected" });
+  await expect(row).toContainText(String(new Date().getUTCFullYear()));
+  await page.screenshot({ path: test.info().outputPath("agents.png"), fullPage: true });
+  await row.getByRole("button", { name: "Revoke" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Revoke" }).click();
+  await expect(row).toBeHidden();
   deleteUser(account.userId);
 });
