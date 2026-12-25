@@ -27,8 +27,7 @@ export const SCOPES = [
 
 const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
 
-export default defineAuth(({ defaults, env, request }) => {
-  const origin = new URL(request.url).origin;
+export default defineAuth(({ defaults, env, origin }) => {
   return {
     ...defaults,
     trustedOrigins: [origin],
