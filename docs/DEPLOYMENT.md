@@ -14,7 +14,7 @@ go in `.env`; without them only passkeys sign in.
 
 ## Clients
 
-Discovery is at `/.well-known/openid-configuration`. Protected resources are `RESOURCES` in `src/server/resources.ts`. Each is `owner` (my-blog, my-memos: only `OWNER_ID`
+Discovery is at `/.well-known/openid-configuration`. Protected resources are `RESOURCES` in `src/server/resources.ts`. Each is `owner` (my-blog, my-memos, my-status: only `OWNER_ID`
 gets tokens for it, anyone else is refused with `invalid_target`) or `anyone` (Vesper, where each user reaches only
 their own workspace); a token
 request with `resource=<one of them>` returns a JWT whose `aud` is that resource, and resources verify it locally

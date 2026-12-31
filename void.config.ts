@@ -27,8 +27,10 @@ export default defineConfig({
     d1_databases: [{ binding: "DB", database_name: "my-auth" }],
     workers_dev: false,
     preview_urls: false,
+    placement: { mode: "smart" },
     observability: {
       enabled: true,
+      redact_query_string: true,
       logs: { invocation_logs: false },
       traces: { enabled: true },
       issues: { enabled: true },

@@ -21,6 +21,7 @@ export const RESOURCES: Record<string, { access: "owner" | "anyone"; scopes: rea
     [VESPER]: { access: "anyone", scopes: VESPER_SCOPES },
     "https://blog.kawa.ee": { access: "owner", scopes: [] },
     "https://memos.kawa.ee": { access: "owner", scopes: [] },
+    "https://status.kawa.ee": { access: "owner", scopes: [] },
   };
 
 export const mayUse = (resource: string, userId: string) =>
